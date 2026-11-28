@@ -7,11 +7,15 @@ import { User } from '../user/entities/user.entity';
 import { Student } from '../student/entities/student.entity';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { SocialAccount } from './entities/social-account.entity';
+import { OAuthProviderRegistry } from './oauth/oauth-providers';
+import { OAuthController } from './oauth/oauth.controller';
+import { OAuthService } from './oauth/oauth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Student]),
+    TypeOrmModule.forFeature([User, Student, SocialAccount]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -22,8 +26,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       }),
     }),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  controllers: [AuthController, OAuthController],
+  providers: [AuthService, JwtStrategy, OAuthService, OAuthProviderRegistry],
   exports: [AuthService, JwtModule],
 })
 export class AuthModule {}

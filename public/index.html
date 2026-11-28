@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/auth.css" />
   </head>
   <body>
     <button id="switch-mode" class="mode-switch" type="button">학생 화면</button>
@@ -30,6 +31,8 @@
           <label>비밀번호<input id="password" type="password" autocomplete="current-password" placeholder="8자 이상 입력" minlength="8" required /></label>
           <button class="btn btn-primary btn-lg btn-block" type="submit">로그인</button>
         </form>
+        <!-- 소셜 로그인 버튼 + 계정 발급 안내 (account-links.js 가 채운다) -->
+        <div data-auth-extra="professor"></div>
       </section>
 
       <section id="professor-setup" class="phone-page hidden">
@@ -82,7 +85,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
             강의실
           </button>
-          <button type="button">
+          <button type="button" data-account-link="professor">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
             설정
           </button>
@@ -222,7 +225,7 @@
             </summary>
             <div class="profile-menu-items">
               <button id="student-auth" type="button">로그인</button>
-              <button type="button" disabled title="준비 중인 기능입니다" data-i18n="profile.edit">개인정보 수정</button>
+              <button type="button" disabled title="준비 중인 기능입니다" data-i18n="profile.edit" data-account-link="student">개인정보 수정</button>
             </div>
           </details>
         </aside>
@@ -405,10 +408,14 @@
         <label><span data-i18n="auth.password">비밀번호</span><input id="student-password" type="password" autocomplete="current-password" minlength="8" required /></label>
         <button class="btn btn-primary btn-block" type="submit" data-i18n="auth.login">로그인</button>
       </form>
+      <!-- 소셜 로그인 버튼 + 회원가입 링크 (account-links.js 가 채운다) -->
+      <div data-auth-extra="student"></div>
     </dialog>
 
     <div id="toast" class="toast" role="status"></div>
     <script src="/vendor/livekit/livekit-client.umd.js"></script>
     <script src="/app.js"></script>
+    <script src="/auth-common.js"></script>
+    <script src="/account-links.js"></script>
   </body>
 </html>

@@ -46,9 +46,10 @@
 > 모든 엔티티는 공통으로 `createdAt`, `updatedAt` 컬럼을 가짐 (TypeORM `@CreateDateColumn`, `@UpdateDateColumn`).
 > 모든 FK는 별도 명시 없으면 `onDelete: RESTRICT`. 자세한 cascade 정책은 각 엔티티 주석에 표기.
 
-- **User**: id, email(unique), passwordHash, name, role(`admin` | `professor`), createdAt, updatedAt
+- **User**: id, email(unique), passwordHash(nullable), name, role(`admin` | `professor`), createdAt, updatedAt
 - **Professor**: id, userId(FK User, unique, 1:1), departmentId(FK), createdAt, updatedAt
-- **Student**: id, email(unique), passwordHash, name, preferredLocale(nullable, e.g. `zh-CN`), createdAt, updatedAt
+- **Student**: id, email(unique), passwordHash(nullable — 소셜 전용 계정), name, preferredLocale(nullable, e.g. `zh-CN`), createdAt, updatedAt
+- **SocialAccount** (`social_accounts`): id, provider(`google` | `naver`), providerUserId, email(nullable, 표시용), userId(FK User, nullable, CASCADE), studentId(FK Student, nullable, CASCADE), createdAt, updatedAt — userId/studentId 중 정확히 하나(CHECK), (provider, providerUserId) unique, 계정당 제공자 1개
 - **School**: id, name, createdAt, updatedAt
 - **Department**: id, name, schoolId(FK), createdAt, updatedAt
 - **Course**: id, name, departmentId(FK), professorId(FK Professor), major(nullable, `ai` | `hss` | `bme` — 수업 시작 시 워커로 전달되어 그 전공 RAG 인덱스·STT lexicon 만 사용; null 이면 워커 설정 폴백), createdAt, updatedAt
@@ -75,6 +76,19 @@
 { sub: 'guest' | studentId, sessionId, type: 'session-join', exp: <24h> }
 ```
 
+### 계정 생성 / 소셜 로그인
+- admin: seed 로만 생성. professor: 회원가입 없음, 관리자가 `POST /professors/account` 로 발급.
+- student: `POST /auth/student/signup` 또는 소셜 첫 로그인 시 자동 가입 (비밀번호 없음).
+- 소셜(Google, Naver): 서버 측 authorization code flow. `state` 는 `JWT_SECRET + ':oauth-state'` 로 서명하고
+  `uv_oauth_nonce` 쿠키와 대조. 콜백은 JWT 대신 60초짜리 1회용 코드(Redis `auth:oauth:code:{code}`)를
+  `/login?oauth_code=` 로 넘기고, 화면이 `POST /auth/oauth/exchange` 로 교환한다.
+- 1회용 코드는 콜백이 심은 binder 쿠키(`uv_oauth_login`)가 있는 브라우저에서만 교환된다 (Redis 에는 SHA-256 만).
+- 같은 이메일의 기존 계정에 자동 연결하지 않는다 (`email_exists`). 교수자 소셜 로그인은 미리 연결한 경우만 (`not_linked`).
+- 관리자는 소셜 연결·로그인 불가. 소셜 연결과 비밀번호 최초 설정은 `iat` 10분 이내 토큰만 (`403 reauth_required`).
+- 로그인·가입·exchange 는 `@RateLimit` (Redis 카운터, `common/guards/rate-limit.guard.ts`). 초과 시 429.
+- 이메일은 소문자로 저장하고 `LOWER(email)` unique 인덱스로 대소문자 중복을 막는다.
+- Bearer 로는 `type` 이 `user` | `student` 인 토큰만 통과 (JwtStrategy). JoinToken 은 body 로만 검증.
+
 ### Guard 정책
 - `JwtAuthGuard`는 글로벌 적용. 공개 엔드포인트만 `@Public()` 데코레이터.
 - 역할 검사는 `@Roles('admin' | 'professor' | 'student')` + `RolesGuard`.
@@ -83,6 +97,11 @@
 - POST   /auth/login                    → User(admin/professor) 로그인
 - POST   /auth/student/login            → Student 로그인
 - POST   /auth/student/signup           → Student 가입
+- GET    /auth/me, POST /auth/password  → 내 계정 / 비밀번호 변경
+- GET    /auth/oauth/providers, GET /auth/oauth/:provider/start, GET /auth/oauth/:provider/callback
+- POST   /auth/oauth/exchange           → 소셜 로그인 1회용 코드 → JWT
+- POST   /auth/oauth/:provider/link, DELETE /auth/oauth/:provider → 소셜 계정 연결/해제
+- POST   /professors/account            → (admin) 교수자 계정 + 프로필 발급
 - CRUD   /schools, /departments, /courses, /professors, /students
 - POST   /sessions/start                → LiveKit Room 생성 + 교수 token 반환 + `sessions.started` 이벤트 발행
 - POST   /sessions/:id/end              → 세션 종료 + `sessions.ended` 이벤트 발행
@@ -176,6 +195,7 @@ src/
 - `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `LIVEKIT_URL`
 - `JWT_SECRET`, `JWT_EXPIRES_IN` (default 1d), `JWT_JOIN_TOKEN_EXPIRES_IN` (default 24h)
 - `PORT` (default 3000)
+- `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `NAVER_CLIENT_ID`/`NAVER_CLIENT_SECRET` (선택, 둘 다 있어야 켜짐), `OAUTH_REDIRECT_BASE_URL` (production 필수, https origin)
 
 ### Migration
 - `synchronize: false` 고정. 스키마 변경은 항상 migration 파일로.

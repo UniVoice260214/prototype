@@ -484,6 +484,22 @@ curl -X POST http://127.0.0.1:8000/retrieve \
 | POST | `/auth/login` | 관리자/교수 로그인 → JWT |
 | POST | `/auth/student/login` | 학생 로그인 → JWT |
 | POST | `/auth/student/signup` | 학생 가입 |
+| GET | `/auth/oauth/providers` | 켜져 있는 소셜 로그인 제공자 (Google, Naver) |
+| GET | `/auth/oauth/:provider/start?role=student\|professor` | 소셜 로그인 시작 (브라우저 이동). 학생은 첫 로그인 시 자동 가입 |
+| POST | `/auth/oauth/exchange` | 소셜 로그인 1회용 코드 → JWT |
+
+### 계정 (로그인 필요: `admin`, `professor`, `student`)
+
+| Method | Path | 설명 |
+|---|---|---|
+| GET | `/auth/me` | 내 계정 + 로그인 수단(비밀번호 여부, 연동된 소셜 계정) |
+| POST | `/auth/password` | 비밀번호 변경 (소셜 전용 계정은 처음 설정) |
+| POST | `/auth/oauth/:provider/link` | 소셜 계정 연결 시작 → 이동할 URL 반환 |
+| DELETE | `/auth/oauth/:provider` | 소셜 계정 연결 해제 |
+
+교수자 계정은 회원가입이 없고 관리자가 `POST /professors/account` 로 발급한다.
+화면: `/login`(로그인·학생 가입), `/account`(연동·비밀번호). 설정 방법은
+[docs/auth-social-login.md](docs/auth-social-login.md).
 
 ### 마스터 데이터
 
@@ -494,6 +510,7 @@ curl -X POST http://127.0.0.1:8000/retrieve \
 | 학과 | `POST/GET /departments`, `GET/PATCH/DELETE /departments/:departmentId` | `admin`, `professor` |
 | 과목 | `POST/GET /courses`, `GET/PATCH /courses/:courseId`, `DELETE`(admin) | `admin`, `professor` |
 | 교수 | `POST/GET /professors`, `GET/PATCH/DELETE /professors/:professorId` | `admin`, `professor` |
+| 교수 계정 발급 | `POST /professors/account` (User+교수 프로필 한 번에) | `admin` |
 | 학생 | `GET /students`, `GET/PATCH/DELETE /students/:studentId` | `admin` (+본인) |
 | 학생 본인 수업 | `GET /students/me/sessions` | `student` |
 | 용어집 | `POST/GET /glossary`, `GET/PATCH/DELETE /glossary/:glossaryId` | `admin`, `professor` |

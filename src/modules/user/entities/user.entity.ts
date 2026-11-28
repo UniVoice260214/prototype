@@ -23,8 +23,9 @@ export class User {
 
   /** Hidden from serialized API responses. */
   @Exclude()
-  @Column({ type: 'varchar', length: 255 })
-  passwordHash: string;
+  /** null 이면 소셜 로그인 전용 계정 (이메일 로그인 불가, 계정 설정에서 비밀번호를 정할 수 있다). */
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  passwordHash: string | null;
 
   @Column({ type: 'varchar', length: 100 })
   name: string;

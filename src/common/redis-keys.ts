@@ -11,6 +11,8 @@ export const RedisKeys = {
   workerStatus: (sessionId: string) => `session:${sessionId}:worker:status`,
   /** Course glossary preload JSON written when a session starts. */
   glossaryByCourse: (courseId: string) => `glossary:${courseId}`,
+  /** 소셜 로그인 1회용 코드 → TokenResponse JSON. 60초 TTL, 교환 시 GETDEL. */
+  oauthLoginCode: (code: string) => `auth:oauth:code:${code}`,
 } as const;
 
 /**

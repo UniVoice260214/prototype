@@ -70,6 +70,20 @@ if (provider === 'openai') {
   errors.push('TRANSLATE_PROVIDER must be openai or azure');
 }
 
+// 소셜 로그인은 선택. 켤 거면 id/secret 을 같이 넣어야 한다.
+for (const prefix of ['GOOGLE', 'NAVER']) {
+  const id = values[`${prefix}_CLIENT_ID`]?.trim();
+  const secret = values[`${prefix}_CLIENT_SECRET`]?.trim();
+  if (Boolean(id) !== Boolean(secret)) {
+    errors.push(
+      `${prefix}_CLIENT_ID and ${prefix}_CLIENT_SECRET must be set together`,
+    );
+  } else if (id) {
+    requireValue(`${prefix}_CLIENT_ID`);
+    requireValue(`${prefix}_CLIENT_SECRET`);
+  }
+}
+
 if (domain && domain === values.LIVEKIT_URL) {
   errors.push('STAGING_DOMAIN and LIVEKIT_URL must not be identical');
 }
