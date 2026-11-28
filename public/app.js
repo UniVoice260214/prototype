@@ -400,8 +400,10 @@
     selectedStudentLocale: "vi-VN",
     uiLocale: "en-US",
     activeSessions: [],
+    courses: [],
+    qrSessionId: "",
     micPausedByUser: false,
-    endingSession: false,
+    endingSessionIds: new Set(),
     autoJoinToken: "",
     joinSessionId: "",
     joinTokenInvalid: false,
@@ -481,7 +483,7 @@
   // 직접 다시 그린다.
   function refreshJoinedSessionLabel() {
     const label = $("joined-session-label");
-    if (!state.autoJoinToken) {
+    if (!getActiveJoinToken()) {
       label.textContent = t("today.empty", "QR을 스캔해 강의에 입장하세요.");
       return;
     }
@@ -493,7 +495,7 @@
     if (info?.status === "ended") {
       label.textContent = t("today.ended", "이 강의는 이미 종료되었습니다.");
     } else if (info?.courseName) {
-      label.textContent = `${info.courseName} · ${t("today.connected", "QR로 연결된 오늘의 실시간 강의")}`;
+      label.textContent = `${sessionTitle(info)} · ${t("today.connected", "QR로 연결된 오늘의 실시간 강의")}`;
     } else {
       label.textContent = t("today.connected", "• QR로 연결된 오늘의 실시간 강의");
     }
@@ -679,7 +681,9 @@
     $("professor-app").classList.toggle("hidden", !professor);
     $("student-app").classList.toggle("hidden", professor);
     $("switch-mode").textContent = professor ? "학생 태블릿 화면" : "교수 모바일 화면";
-    history.replaceState({}, "", professor ? "/professor" : `/join${location.search}`);
+    const sessionId = new URLSearchParams(location.search).get("session");
+    const professorUrl = sessionId ? classroomUrl(sessionId) : "/professor";
+    history.replaceState({}, "", professor ? professorUrl : `/join${location.search}`);
   }
 
   // The demo-only professor/student mode toggle stays reachable everywhere
@@ -707,6 +711,7 @@
 
   async function loadCourses() {
     const courses = await api("/courses");
+    state.courses = courses;
     const select = $("course-select");
     select.innerHTML = courses.length
       ? courses.map((course) => {
@@ -716,8 +721,6 @@
       : '<option value="">등록된 과목이 없습니다</option>';
     $("professor-login").classList.add("hidden");
     $("professor-setup").classList.remove("hidden");
-    await loadMaterials(select.value);
-    return courses;
   }
 
   const INDEXING_LABELS = {
@@ -727,17 +730,15 @@
     failed: "인덱싱 실패",
   };
 
-  async function loadMaterials(courseId) {
-    if (!courseId) {
-      state.materials = [];
-      renderMaterials();
-      return;
-    }
+  async function loadMaterials(courseId, sessionId = null) {
+    let materials = [];
     try {
-      state.materials = await api(`/materials?courseId=${encodeURIComponent(courseId)}`);
+      if (courseId) materials = await api(`/materials?courseId=${encodeURIComponent(courseId)}`);
     } catch {
-      state.materials = [];
+      // 자료를 읽지 못해도 강의실에는 입장할 수 있다.
     }
+    if ($("course-select").value !== courseId || (state.session?.id ?? null) !== sessionId) return;
+    state.materials = sessionId ? materials.filter((item) => !item.sessionId || item.sessionId === sessionId) : materials;
     renderMaterials();
   }
 
@@ -812,138 +813,109 @@
     }
   }
 
-  function readSavedSession() {
+  function classroomUrl(sessionId) {
+    return `/professor?session=${encodeURIComponent(sessionId)}`;
+  }
+
+  function sessionTitle(session) {
+    const courseName = session.courseName || session.course?.name
+      || state.courses.find((course) => course.id === session.courseId)?.name || "수업";
+    return [courseName, session.sectionName].filter(Boolean).join(" · ");
+  }
+
+  function sessionCode(id) {
+    return id.slice(0, 8).toUpperCase();
+  }
+
+  function renderActiveSessions() {
+    const list = $("active-session-list");
+    list.replaceChildren();
+    if (!state.activeSessions.length) {
+      const empty = document.createElement("li");
+      empty.className = "class-meta";
+      empty.textContent = "진행 중인 수업이 없습니다.";
+      list.append(empty);
+      return;
+    }
+    for (const session of state.activeSessions) {
+      const item = $("active-session-template").content.firstElementChild.cloneNode(true);
+      item.querySelector(".class-title").textContent = sessionTitle(session);
+      const started = new Date(session.startedAt).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" });
+      item.querySelector(".class-meta").textContent = `${started} 시작 · ${sessionCode(session.id)}`;
+      const enter = item.querySelector(".class-enter");
+      enter.href = classroomUrl(session.id);
+      enter.target = `univoice-class-${session.id}`;
+      item.querySelector(".class-qr").addEventListener("click", () => openQr(session));
+      const end = item.querySelector(".class-end");
+      end.disabled = state.endingSessionIds.has(session.id);
+      end.addEventListener("click", () => endSession(session, end));
+      list.append(item);
+    }
+  }
+
+  // 개설·종료 직전의 목록 응답이 나중에 도착해 화면을 되돌리지 않도록 한다.
+  let activeListVersion = 0;
+
+  async function refreshActiveSessions() {
+    const version = ++activeListVersion;
+    const sessions = await api("/sessions/active");
+    if (version === activeListVersion) {
+      state.activeSessions = sessions;
+      renderActiveSessions();
+    }
+  }
+
+  function removeActiveSession(id) {
+    activeListVersion++;
+    state.activeSessions = state.activeSessions.filter((session) => session.id !== id);
+    renderActiveSessions();
+  }
+
+  // 개별 강의실 URL 도입 전에 열어 둔 탭의 세션을 한 번만 복구한다.
+  function takeLegacySessionId() {
+    const saved = sessionStorage.getItem(ACTIVE_SESSION_KEY);
+    sessionStorage.removeItem(ACTIVE_SESSION_KEY);
     try {
-      const value = JSON.parse(sessionStorage.getItem(ACTIVE_SESSION_KEY) || "null");
-      return value?.sessionId && value?.courseId ? value : null;
+      return JSON.parse(saved)?.sessionId;
     } catch {
       return null;
     }
   }
 
-  function saveActiveSession(session) {
-    sessionStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify({
-      sessionId: session.id,
-      courseId: session.courseId,
-      courseName: session.courseName,
-    }));
-  }
-
-  function clearSavedSession() {
-    sessionStorage.removeItem(ACTIVE_SESSION_KEY);
-  }
-
-  function courseNameFor(session, courses) {
-    return courses.find((course) => course.id === session.courseId)?.name
-      || readSavedSession()?.courseName
-      || "진행 중인 수업";
-  }
-
-  function updateRecoveryControls() {
-    const courseId = $("course-select").value;
-    const matching = state.activeSessions.filter((session) => session.courseId === courseId);
-    const button = $("recover-session");
-    button.classList.toggle("hidden", matching.length === 0);
-    button.disabled = matching.length > 1;
-    button.textContent = matching.length > 1
-      ? "활성 수업이 여러 개라 복구할 수 없습니다"
-      : "진행 중 수업 복구";
-  }
-
-  async function refreshActiveSessions() {
-    state.activeSessions = await api("/sessions/active");
-    updateRecoveryControls();
-    return state.activeSessions;
-  }
-
-  async function restoreProfessorSession(session, courses) {
-    const button = $("recover-session");
-    setBusy(button, true, "수업 연결을 복구하고 있습니다...");
-    try {
-      state.micPausedByUser = false;
-      state.session = {
-        ...session,
-        courseName: courseNameFor(session, courses),
-      };
-      saveActiveSession(state.session);
-      const liveKit = await api(`/sessions/${session.id}/professor-token`, {
-        method: "POST",
-      });
-      state.session.liveKit = liveKit;
-      await connectProfessor(liveKit);
-      await loadQr(session.id);
-      enterProfessorLive();
-      toast("진행 중인 수업과 마이크 연결을 복구했습니다.");
-      return true;
-    } catch (error) {
-      await disconnectRoom();
-      clearSessionTimers();
-      clearSavedSession();
-      state.session = null;
-      $("professor-live").classList.add("hidden");
-      $("professor-setup").classList.remove("hidden");
-      updateRecoveryControls();
-      toast(`수업을 복구하지 못했습니다: ${error.message}`, "error");
-      return false;
-    } finally {
-      setBusy(button, false);
-      updateRecoveryControls();
-    }
-  }
-
-  async function recoverProfessorSession(courses) {
-    const sessions = await refreshActiveSessions();
-    const saved = readSavedSession();
-    if (!sessions.length) {
-      clearSavedSession();
-      return;
-    }
-
-    const savedMatch = saved
-      ? sessions.find((session) => session.id === saved.sessionId && session.courseId === saved.courseId)
-      : null;
-    const candidate = savedMatch || (sessions.length === 1 ? sessions[0] : null);
-    if (candidate) {
-      $("course-select").value = candidate.courseId;
-      updateRecoveryControls();
-      await restoreProfessorSession(candidate, courses);
-      return;
-    }
-
-    if (saved?.courseId && courses.some((course) => course.id === saved.courseId)) {
-      $("course-select").value = saved.courseId;
-    }
-    clearSavedSession();
-    updateRecoveryControls();
-    toast("진행 중인 수업이 여러 개입니다. 복구할 과목을 선택해주세요.");
-  }
-
-  async function recoverSelectedSession() {
-    const courseId = $("course-select").value;
-    if (!courseId) return toast("복구할 과목을 선택해주세요.", "error");
-    const sessions = await api(`/sessions/active?courseId=${encodeURIComponent(courseId)}`);
-    state.activeSessions = [
-      ...state.activeSessions.filter((session) => session.courseId !== courseId),
-      ...sessions,
-    ];
-    updateRecoveryControls();
-    if (!sessions.length) {
-      clearSavedSession();
-      return toast("이 과목에는 진행 중인 수업이 없습니다.", "error");
-    }
-    if (sessions.length > 1) {
-      return toast("이 과목에 활성 수업이 여러 개 있어 자동 복구하지 않았습니다.", "error");
-    }
-    const courses = [...$("course-select").options].map((option) => ({
-      id: option.value,
-      name: option.textContent,
-    }));
-    await restoreProfessorSession(sessions[0], courses);
-  }
-
   async function initializeProfessor() {
-    const courses = await loadCourses();
-    await recoverProfessorSession(courses);
+    const legacyId = takeLegacySessionId();
+    const requestedId = new URLSearchParams(location.search).get("session") || legacyId;
+    const setup = $("professor-setup");
+    setup.inert = true;
+    try {
+      await loadCourses();
+      await refreshActiveSessions();
+      if (requestedId) {
+        const session = state.activeSessions.find((item) => item.id === requestedId);
+        if (session) {
+          $("course-select").value = session.courseId;
+          setModeSwitchVisible(false);
+          try {
+            const liveKit = await api(`/sessions/${session.id}/professor-token`, { method: "POST" });
+            state.session = session;
+            await connectProfessor(liveKit);
+            await loadMaterials(session.courseId, session.id);
+            history.replaceState({}, "", classroomUrl(session.id));
+            enterProfessorLive();
+            return;
+          } catch (error) {
+            await leaveProfessorClassroom();
+            toast(`강의실에 연결하지 못했습니다. ${error.message}`, "error");
+            return;
+          }
+        }
+        history.replaceState({}, "", "/professor");
+        toast("종료되었거나 접근할 수 없는 수업입니다.", "error");
+      }
+      await loadMaterials($("course-select").value);
+    } finally {
+      setup.inert = false;
+    }
   }
 
   async function login(event) {
@@ -960,7 +932,6 @@
       state.accessToken = result.accessToken;
       sessionStorage.setItem("univoice.accessToken", result.accessToken);
       await initializeProfessor();
-      toast("로그인되었습니다.");
     } catch (error) {
       toast(error.message, "error");
     } finally {
@@ -974,32 +945,24 @@
     const targetLocales = [...document.querySelectorAll("#professor-locales input:checked")].map((input) => input.value);
     if (!courseId) return toast("시작할 과목을 선택해주세요.", "error");
     if (!targetLocales.length) return toast("번역 언어를 하나 이상 선택해주세요.", "error");
-    let createdSession = null;
-    setBusy(button, true, "수업을 준비하고 있습니다...");
+    const accessToken = state.accessToken;
+    const sectionName = $("section-name").value.trim();
+    setBusy(button, true, "개설 중...");
     try {
-      const result = await api("/sessions/start", {
+      const { session } = await api("/sessions/start", {
         method: "POST",
-        body: JSON.stringify({ courseId, targetLocales }),
+        body: JSON.stringify({ courseId, targetLocales, sectionName }),
       });
-      createdSession = result.session;
-      state.micPausedByUser = false;
-      state.session = result.session;
-      state.session.liveKit = result.liveKit;
-      state.session.courseName = $("course-select").selectedOptions[0].textContent;
-      saveActiveSession(state.session);
-      state.activeSessions = [
-        ...state.activeSessions.filter((session) => session.id !== result.session.id),
-        result.session,
-      ];
-      await connectProfessor(result.liveKit);
-      await loadQr(result.session.id);
-      enterProfessorLive();
+      if (accessToken !== state.accessToken) return;
+      activeListVersion++;
+      state.activeSessions = [session, ...state.activeSessions.filter((item) => item.id !== session.id)];
+      renderActiveSessions();
+      $("section-name").value = "";
+      $("active-session-list").querySelector(".class-enter").focus();
+      toast(`${sessionTitle(session)} 수업을 개설했습니다.`);
     } catch (error) {
-      if (state.room) await disconnectRoom();
-      if (createdSession) {
-        state.session = null;
-        await refreshActiveSessions().catch(() => undefined);
-      }
+      if (accessToken !== state.accessToken) return;
+      await refreshActiveSessions().catch(() => undefined);
       toast(error.message, "error");
     } finally {
       setBusy(button, false);
@@ -1042,6 +1005,7 @@
     state.room = room;
     state.lastProfSequence = 0;
     room.on(LivekitClient.RoomEvent.DataReceived, (payload, _participant, _kind, topic) => {
+      if (state.room !== room) return;
       let data;
       try {
         data = JSON.parse(new TextDecoder().decode(payload));
@@ -1098,17 +1062,29 @@
     }
   }
 
-  async function loadQr(sessionId) {
+  async function openQr(session) {
+    if (!session) return;
+    const dialog = $("qr-dialog");
+    state.qrSessionId = session.id;
     state.joinUrl = "";
+    $("copy-link").disabled = true;
+    $("qr-session-name").textContent = `${sessionTitle(session)} · ${sessionCode(session.id)}`;
     $("qr-image").removeAttribute("src");
     $("qr-loading").textContent = "QR 생성 중";
     $("qr-loading").classList.remove("hidden");
+    if (!dialog.open) {
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    }
     try {
-      const qr = await api(`/qr/${sessionId}`);
+      const qr = await api(`/qr/${session.id}`);
+      if (state.qrSessionId !== session.id) return;
       state.joinUrl = qr.joinUrl;
       $("qr-image").src = qr.qrImage;
       $("qr-loading").classList.add("hidden");
+      $("copy-link").disabled = false;
     } catch (error) {
+      if (state.qrSessionId !== session.id) return;
       $("qr-loading").textContent = "QR 생성 실패";
       toast(error.message, "error");
     }
@@ -1119,8 +1095,8 @@
     $("professor-setup").classList.add("hidden");
     $("professor-live").classList.remove("hidden");
     setModeSwitchVisible(false);
-    $("live-course-name").textContent = state.session.courseName;
-    $("live-session-code").textContent = state.session.id.slice(0, 3).toUpperCase();
+    $("live-course-name").textContent = sessionTitle(state.session);
+    $("live-session-code").textContent = sessionCode(state.session.id);
     setSessionStatus("수업 진행 중", "is-live");
     updateMicUi(!state.micPausedByUser);
     resetProfTranscript();
@@ -1175,7 +1151,8 @@
       toast(material.previewStatus === "ready"
         ? "자료를 올렸습니다. 학생 화면에 바로 표시됩니다."
         : "자료를 올렸습니다. PPT를 PDF로 변환한 뒤 학생 화면에 표시됩니다.");
-      await loadMaterials(state.session.courseId);
+      if (!state.session) return;
+      await loadMaterials(state.session.courseId, state.session.id);
       renderLiveMaterialRow();
     } catch (error) {
       toast(error.message, "error");
@@ -1185,9 +1162,18 @@
   }
 
   async function pollSessionStatus() {
-    if (!state.session) return;
+    const session = state.session;
+    if (!session) return;
     try {
-      const data = await api(`/sessions/${state.session.id}/status`);
+      const data = await api(`/sessions/${session.id}/status`);
+      if (state.session !== session) return;
+      if (data.session.status === "ended" && !state.endingSessionIds.has(session.id)) {
+        removeActiveSession(session.id);
+        await leaveProfessorClassroom();
+        await refreshActiveSessions();
+        toast("수업이 종료되었습니다.");
+        return;
+      }
       const worker = data.worker;
       const labels = {
         starting: "시작 중",
@@ -1217,56 +1203,64 @@
       }
       $("worker-status").textContent = base + suffix;
     } catch {
-      $("worker-status").textContent = "확인 불가";
+      if (state.session === session) $("worker-status").textContent = "확인 불가";
     }
   }
 
-  async function endSession() {
-    // TODO: 공통 modal 컴포넌트 도입 시 브라우저 confirm() 을 교체한다.
-    if (state.endingSession || !state.session || !confirm("현재 수업을 종료할까요? 학생의 자막과 음성도 함께 종료됩니다.")) return;
-    const button = $("end-session");
-    const endingSessionId = state.session.id;
-    state.endingSession = true;
-    setBusy(button, true, "수업을 종료하고 있습니다...");
+  async function leaveProfessorClassroom() {
+    state.session = null;
+    clearSessionTimers();
+    stopCaptionExpiry();
+    await disconnectRoom();
+    state.micPausedByUser = false;
+    if ($("qr-dialog").open) $("qr-dialog").close();
+    history.replaceState({}, "", "/professor");
+    $("professor-live").classList.add("hidden");
+    $("professor-setup").classList.remove("hidden");
+    setModeSwitchVisible(true);
+    await loadMaterials($("course-select").value);
+  }
+
+  async function endSession(session, button) {
+    if (!session || state.endingSessionIds.has(session.id)) return;
+    if (!confirm(`${sessionTitle(session)} (${sessionCode(session.id)}) 수업을 종료할까요? 이 수업의 자막과 음성이 종료됩니다.`)) return;
+    state.endingSessionIds.add(session.id);
+    setBusy(button, true, "종료 중...");
     try {
-      await api(`/sessions/${endingSessionId}/end`, { method: "POST" });
-      setSessionStatus("수업 종료", "is-info");
-      await disconnectRoom();
-      clearSessionTimers();
-      clearSavedSession();
-      state.activeSessions = state.activeSessions.filter((session) => session.id !== endingSessionId);
-      state.session = null;
-      state.joinUrl = "";
-      state.micPausedByUser = false;
-      $("professor-live").classList.add("hidden");
-      $("professor-setup").classList.remove("hidden");
-      setModeSwitchVisible(true);
-      $("qr-image").removeAttribute("src");
-      $("qr-loading").textContent = "QR 생성 중";
-      $("qr-loading").classList.remove("hidden");
-      if ($("qr-dialog").open) $("qr-dialog").close();
-      updateRecoveryControls();
-      toast("수업이 안전하게 종료되었습니다.");
+      await api(`/sessions/${session.id}/end`, { method: "POST" });
+      removeActiveSession(session.id);
+      if (state.session?.id === session.id) await leaveProfessorClassroom();
+      await refreshActiveSessions().catch(() => undefined);
+      toast(`${sessionTitle(session)} 수업을 종료했습니다.`);
     } catch (error) {
       toast(error.message, "error");
     } finally {
-      state.endingSession = false;
+      state.endingSessionIds.delete(session.id);
       setBusy(button, false);
+      renderActiveSessions();
     }
   }
 
-  async function fetchSessionPublicInfo(sessionId) {
-    try {
-      state.sessionPublicInfo = await api(`/sessions/${sessionId}/public`, { auth: false });
-    } catch {
-      state.sessionPublicInfo = null;
-    }
-    return state.sessionPublicInfo;
-  }
-
-  function applyJoinTokenState(payload) {
-    state.joinTokenInvalid = !payload?.sessionId;
+  async function updateStudentJoinInfo() {
+    const token = getActiveJoinToken();
+    const sessionId = getJoinData(token)?.sessionId || "";
+    state.joinTokenInvalid = Boolean(token && !sessionId);
+    if (sessionId === state.joinSessionId && state.sessionPublicInfo) return;
+    state.joinSessionId = sessionId;
+    state.sessionPublicInfo = null;
     refreshJoinedSessionLabel();
+    renderStudentLocales();
+    if (!sessionId) return;
+    try {
+      const info = await api(`/sessions/${encodeURIComponent(sessionId)}/public`, { auth: false });
+      if (state.joinSessionId !== sessionId) return;
+      state.sessionPublicInfo = info;
+      refreshJoinedSessionLabel();
+      renderStudentLocales(info.targetLocales);
+      if (state.studentSessionId === sessionId) $("slide-course-title").textContent = sessionTitle(info);
+    } catch {
+      // 입장 API에서도 세션 상태와 선택한 번역 언어를 확인한다.
+    }
   }
 
   async function joinStudentSession() {
@@ -1296,9 +1290,8 @@
       updateStudentLocaleLabel();
       // 자료 뷰어: 입장 즉시 이 세션의 강의자료 목록을 받고 업로드 알림을 구독한다.
       startStudentMaterials();
-      $("slide-course-title").textContent = state.sessionPublicInfo?.courseName
-        || $("joined-session-label").textContent.replace(/^•\s*/, "")
-        || "실시간 강의";
+      $("slide-course-title").textContent = state.sessionPublicInfo?.id === payload.sessionId
+        ? sessionTitle(state.sessionPublicInfo) : t("live.title", "실시간 강의");
       toast(t("msg.joined", "강의실에 입장했습니다."));
     } catch (error) {
       await disconnectRoom();
@@ -1388,6 +1381,7 @@
       $("audio-status").textContent = t("live.audioNextWaiting", "다음 번역 음성을 기다리는 중");
     });
     room.on(LivekitClient.RoomEvent.DataReceived, (payload, _participant, _kind, topic) => {
+      if (state.room !== room) return;
       handleStudentData(payload, topic);
     });
     room.on(LivekitClient.RoomEvent.Disconnected, () => {
@@ -1668,9 +1662,8 @@
     const when = started
       ? `${started.toLocaleDateString("ko-KR")} ${started.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}`
       : "";
-    const name = row.courseName || "수업";
     const suffix = row.status === "active" ? " · 진행 중" : "";
-    return `${name} · ${when}${suffix}`;
+    return `${sessionTitle(row)} · ${when} · ${sessionCode(row.id || row.sessionId)}${suffix}`;
   }
 
   function populateHistorySelect(options, selectedId) {
@@ -1790,12 +1783,7 @@
       const rows = await api("/sessions");
       options = rows.map((row) => ({
         sessionId: row.id,
-        label: formatSessionOption({
-          // 서버가 course relation 을 함께 실어 준다 (leftJoinAndSelect).
-          courseName: row.course ? row.course.name : "수업",
-          startedAt: row.startedAt,
-          status: row.status,
-        }),
+        label: formatSessionOption(row),
       }));
     } catch (error) {
       renderHistoryItems([]);
@@ -1998,12 +1986,15 @@
 
   function logout() {
     sessionStorage.removeItem("univoice.accessToken");
-    clearSavedSession();
+    sessionStorage.removeItem(ACTIVE_SESSION_KEY);
+    activeListVersion++;
     clearSessionTimers();
     void disconnectRoom();
     state.accessToken = "";
     state.session = null;
     state.activeSessions = [];
+    state.courses = [];
+    renderActiveSessions();
     state.micPausedByUser = false;
     $("professor-live").classList.add("hidden");
     $("professor-setup").classList.add("hidden");
@@ -2333,20 +2324,9 @@
       state.autoJoinToken = token;
       // 플레이스홀더("QR 링크로 접속하면 자동으로 입력됩니다")대로 박스에도 채워 둔다.
       $("join-token").value = token;
-      const payload = getJoinData(token);
-      state.joinSessionId = payload?.sessionId || "";
-      applyJoinTokenState(payload);
-      if (payload?.sessionId) {
-        // Fetched in the background so it can't delay wiring up the join
-        // controls below -- the join screen stays responsive immediately,
-        // then narrows to the session's locales once this resolves.
-        fetchSessionPublicInfo(payload.sessionId).then((info) => {
-          if (!info) return;
-          refreshJoinedSessionLabel();
-          renderStudentLocales(info.targetLocales);
-        });
-      }
+      void updateStudentJoinInfo();
     }
+    $("join-token").addEventListener("input", updateStudentJoinInfo);
     applyStudentI18n();
 
     const studentRoute = location.pathname === "/join" || location.pathname === "/student" || Boolean(token);
@@ -2355,11 +2335,13 @@
     $("switch-mode").addEventListener("click", () => showMode(state.mode === "professor" ? "student" : "professor"));
     $("login-form").addEventListener("submit", login);
     $("start-session").addEventListener("click", startSession);
-    $("recover-session").addEventListener("click", () => {
-      recoverSelectedSession().catch((error) => toast(error.message, "error"));
+    const refreshList = () => refreshActiveSessions().catch((error) => toast(error.message, "error"));
+    $("refresh-sessions").addEventListener("click", refreshList);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && state.accessToken && state.mode === "professor" &&
+          !$("professor-setup").classList.contains("hidden") && !$("professor-setup").inert) refreshList();
     });
     $("course-select").addEventListener("change", () => {
-      updateRecoveryControls();
       loadMaterials($("course-select").value).catch(() => undefined);
     });
     $("material-upload").addEventListener("click", () => {
@@ -2410,7 +2392,7 @@
     });
     $("close-student-login").addEventListener("click", () => $("student-login-dialog").close());
     $("student-login-form").addEventListener("submit", studentLogin);
-    $("end-session").addEventListener("click", endSession);
+    $("end-session").addEventListener("click", () => endSession(state.session, $("end-session")));
     $("logout").addEventListener("click", logout);
     $("join-session").addEventListener("click", joinStudentSession);
     $("leave-session").addEventListener("click", leaveStudentSession);
@@ -2443,11 +2425,12 @@
         toast(`마이크를 켜지 못했습니다: ${error.message}`, "error");
       }
     });
-    const openQr = () => {
-      if (typeof $("qr-dialog").showModal === "function") $("qr-dialog").showModal();
-      else $("qr-dialog").setAttribute("open", "");
-    };
-    $("show-qr").addEventListener("click", openQr);
+    $("show-qr").addEventListener("click", () => openQr(state.session));
+    $("show-qr-nav").addEventListener("click", () => openQr(state.session));
+    $("qr-dialog").addEventListener("close", () => {
+      state.qrSessionId = "";
+      state.joinUrl = "";
+    });
     $("close-qr").addEventListener("click", () => $("qr-dialog").close());
     $("focus-token").addEventListener("click", () => {
       $("join-token").focus();
@@ -2472,7 +2455,10 @@
       loadStudentProfile().catch(() => undefined);
     }
     if (state.accessToken && state.mode === "professor") {
-      initializeProfessor().catch(() => logout());
+      initializeProfessor().catch((error) => {
+        if (error.status === 401) logout();
+        toast(error.message, "error");
+      });
     }
   }
 
@@ -2480,6 +2466,8 @@
   // 실제 세션 없이 수동 주입해 검증할 수 있다. 프로덕션 동작에는 관여하지 않는다.
   // initialize() 안의 showMode() 가 replaceState 로 쿼리를 지우므로 먼저 읽는다.
   const devMode = new URLSearchParams(location.search).has("uvdev");
+  // 새 강의실 탭은 sessionStorage로 기존 로그인을 이어받은 뒤 독립적으로 동작한다.
+  if (location.pathname === "/professor" && window.opener) window.opener = null;
 
   initialize();
 
