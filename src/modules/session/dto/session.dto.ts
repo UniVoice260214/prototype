@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
 } from 'class-validator';
 import { SUPPORTED_TARGET_LOCALES } from '../../../common/supported-locales';
 
@@ -13,6 +14,12 @@ export class StartSessionDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   courseId: string;
+
+  @ApiPropertyOptional({ example: 'A반', maxLength: 60 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  sectionName?: string;
 
   @ApiProperty({
     example: ['zh-CN', 'vi-VN', 'mn-MN'],
@@ -69,4 +76,7 @@ export class PublicSessionInfoDto {
 
   @ApiProperty()
   courseName: string;
+
+  @ApiProperty({ type: String, nullable: true, example: 'A반' })
+  sectionName: string | null;
 }
