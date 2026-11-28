@@ -120,6 +120,39 @@ async def test_registry_does_not_start_duplicate_running_session(monkeypatch: py
 
 
 @pytest.mark.asyncio
+async def test_ending_one_section_keeps_the_other_worker_running(monkeypatch: pytest.MonkeyPatch) -> None:
+    running: set[str] = set()
+
+    class RoomWorker:
+        def __init__(self, *, room_name: str, **_kwargs: object) -> None:
+            self.room_name = room_name
+            self.stopped = asyncio.Event()
+
+        async def run(self) -> None:
+            running.add(self.room_name)
+            await self.stopped.wait()
+            running.remove(self.room_name)
+
+        async def stop(self) -> None:
+            self.stopped.set()
+
+    monkeypatch.setattr(worker_main, "SessionWorker", RoomWorker)
+    registry = worker_main.WorkerRegistry(FakeRedis({}), config())
+    for section in ("a", "b"):
+        await registry.start_session({
+            "sessionId": section, "courseId": "same-course", "major": "ai",
+            "liveKitRoomName": f"room-{section}", "targetLocales": ["vi-VN"],
+        })
+    try:
+        await asyncio.sleep(0)
+        assert running == {"room-a", "room-b"}
+        await registry.end_session({"sessionId": "a"})
+        assert running == {"room-b"}
+    finally:
+        await registry.stop_all()
+
+
+@pytest.mark.asyncio
 async def test_registry_removes_crashed_worker_and_marks_failed(monkeypatch: pytest.MonkeyPatch) -> None:
     class CrashingSessionWorker:
         def __init__(self, *, session_id: str, **_kwargs: object) -> None:
