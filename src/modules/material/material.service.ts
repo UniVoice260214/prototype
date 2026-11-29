@@ -25,8 +25,13 @@ import { MaterialPreviewService } from './material-preview.service';
 import {
   StudentMaterialDto,
   StudentMaterialQueryDto,
+  StudentSlideTranslationQueryDto,
   UploadMaterialDto,
 } from './dto/material.dto';
+import {
+  MaterialTranslationService,
+  SlideTranslationPage,
+} from './translation/material-translation.service';
 
 /** 학생 화면에 LiveKit data 채널로 보내는 자료 변경 알림의 topic. */
 export const MATERIALS_DATA_TOPIC = 'materials';
@@ -54,6 +59,7 @@ export class MaterialService implements OnApplicationBootstrap {
     private readonly preview: MaterialPreviewService,
     private readonly liveKit: LiveKitService,
     config: ConfigService,
+    private readonly translation: MaterialTranslationService,
   ) {
     this.ragQueue = config.get<string>(
       'RAG_INDEX_QUEUE',
@@ -146,7 +152,9 @@ export class MaterialService implements OnApplicationBootstrap {
     this.logger.log(`Material ${material.id} enqueued to ${this.ragQueue}`);
 
     await this.notifyStudents(material, 'material.uploaded');
-    if (!isPdf) {
+    if (isPdf) {
+      this.pretranslate(material);
+    } else {
       // 응답을 막지 않는다 — 변환은 수십 초가 걸릴 수 있고, 학생 화면은
       // 완료 알림(material.updated)을 받으면 그때 그린다.
       void this.buildPreview(material, file);
@@ -207,6 +215,18 @@ export class MaterialService implements OnApplicationBootstrap {
       `Material ${material.id} preview ${material.previewStatus}`,
     );
     await this.notifyStudents(material, 'material.updated');
+    this.pretranslate(material);
+  }
+
+  /** 진행 중인 수업이 있으면 그 수업 언어로 슬라이드를 미리 번역한다 (응답을 막지 않음). */
+  private pretranslate(material: Material): void {
+    void this.translation
+      .pretranslateMaterial(material)
+      .catch((err) =>
+        this.logger.warn(
+          `Pre-translation start failed for material ${material.id}: ${this.errorMessage(err)}`,
+        ),
+      );
   }
 
   /**
@@ -285,12 +305,13 @@ export class MaterialService implements OnApplicationBootstrap {
     return materials.map((material) => this.toStudentView(material));
   }
 
-  async streamForStudent(
+  /** 학생 권한 확인 + 이 세션에서 보이는 자료인지 확인. */
+  private async findForStudent(
     sessionId: string,
     materialId: string,
     dto: StudentMaterialQueryDto,
     authStudentId: string | null,
-  ): Promise<DownloadResult & { filename: string }> {
+  ): Promise<{ session: Session; material: Material }> {
     const session = await this.studentAccess.findSessionForStudent(
       sessionId,
       dto.joinToken,
@@ -305,6 +326,41 @@ export class MaterialService implements OnApplicationBootstrap {
     if (!material) {
       throw new NotFoundException(`Material ${materialId} not found`);
     }
+    return { session, material };
+  }
+
+  async translationForStudent(
+    sessionId: string,
+    materialId: string,
+    dto: StudentSlideTranslationQueryDto,
+    authStudentId: string | null,
+  ): Promise<SlideTranslationPage> {
+    const { session, material } = await this.findForStudent(
+      sessionId,
+      materialId,
+      dto,
+      authStudentId,
+    );
+    if (material.previewStatus !== 'ready' || !material.previewBlobUrl) {
+      throw new ConflictException(
+        `Material preview is ${material.previewStatus}`,
+      );
+    }
+    return this.translation.getPage(material, session, dto.locale, dto.page);
+  }
+
+  async streamForStudent(
+    sessionId: string,
+    materialId: string,
+    dto: StudentMaterialQueryDto,
+    authStudentId: string | null,
+  ): Promise<DownloadResult & { filename: string }> {
+    const { material } = await this.findForStudent(
+      sessionId,
+      materialId,
+      dto,
+      authStudentId,
+    );
     if (material.previewStatus !== 'ready' || !material.previewBlobUrl) {
       throw new ConflictException(
         `Material preview is ${material.previewStatus}`,

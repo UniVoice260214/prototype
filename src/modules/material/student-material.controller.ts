@@ -24,8 +24,10 @@ import {
 import { Public } from '../../common/decorators/public.decorator';
 import { MaterialService } from './material.service';
 import {
+  SlideTranslationPageDto,
   StudentMaterialDto,
   StudentMaterialQueryDto,
+  StudentSlideTranslationQueryDto,
 } from './dto/material.dto';
 
 /**
@@ -65,6 +67,35 @@ export class StudentMaterialController {
   ): Promise<StudentMaterialDto[]> {
     const studentId = user?.type === 'student' ? user.sub : null;
     return this.service.listForStudent(sessionId, dto, studentId);
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post(':materialId/translation')
+  @ApiOperation({
+    summary:
+      'Translated text blocks of one slide page for overlay (Student JWT or join token)',
+  })
+  @ApiParam({ name: 'sessionId', description: 'Session UUID', format: 'uuid' })
+  @ApiParam({
+    name: 'materialId',
+    description: 'Material UUID',
+    format: 'uuid',
+  })
+  @ApiOkResponse({ type: SlideTranslationPageDto })
+  translation(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Param('materialId', ParseUUIDPipe) materialId: string,
+    @Body() dto: StudentSlideTranslationQueryDto,
+    @CurrentUser() user: AuthUser | undefined,
+  ): Promise<SlideTranslationPageDto> {
+    const studentId = user?.type === 'student' ? user.sub : null;
+    return this.service.translationForStudent(
+      sessionId,
+      materialId,
+      dto,
+      studentId,
+    );
   }
 
   @Public()
