@@ -74,6 +74,7 @@
   function renderProfile() {
     $("account-email").textContent = `${me.name} · ${me.email}`;
     $("account-role").textContent = t(`account.role.${me.role}`);
+    $("admin-link").classList.toggle("hidden", me.role !== "admin");
     const isStudent = me.type === "student";
     $("profile-card").classList.toggle("hidden", !isStudent);
     if (isStudent) {

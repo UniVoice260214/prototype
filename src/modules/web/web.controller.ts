@@ -24,4 +24,13 @@ export class WebController {
   serveAccount(@Res() response: Response) {
     return response.sendFile(join(process.cwd(), 'public', 'account.html'));
   }
+
+  /**
+   * 관리자 화면 (교수자 계정 발급 등). 페이지 자체는 공개지만 모든 데이터 API 가
+   * admin 역할을 요구하므로, 관리자 토큰 없이는 아무것도 보이지 않는다.
+   */
+  @Get('admin')
+  serveAdmin(@Res() response: Response) {
+    return response.sendFile(join(process.cwd(), 'public', 'admin.html'));
+  }
 }

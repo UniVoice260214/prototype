@@ -99,17 +99,19 @@ export class ProfessorService {
     }
   }
 
+  /** 최근 등록순. 관리자 화면 목록에 소속(학과·학교)을 함께 보여 준다. */
   findAll(departmentId?: string) {
     return this.repo.find({
       where: departmentId ? { departmentId } : {},
-      relations: { user: true },
+      relations: { user: true, department: { school: true } },
+      order: { createdAt: 'DESC' },
     });
   }
 
   async findOne(id: string): Promise<Professor> {
     const p = await this.repo.findOne({
       where: { id },
-      relations: { user: true },
+      relations: { user: true, department: { school: true } },
     });
     if (!p) throw new NotFoundException(`Professor ${id} not found`);
     return p;

@@ -10,7 +10,11 @@
 
 ### 교수자 계정 발급 (관리자)
 
-Swagger(`/docs`)에서 관리자로 로그인(`POST /auth/login`)한 뒤:
+관리자 화면 **`/admin`** → "교수 계정"에서 이름·이메일·소속 학과·초기 비밀번호(자동 생성)를 넣고 만든다.
+소속 학과가 없으면 같은 화면의 "학교·학과 추가"로 먼저 만든다. 만든 직후 로그인 주소·이메일·초기
+비밀번호가 한 번만 표시되니 교수자에게 전달한다. 관리자는 `/login` 교수자 탭에서 로그인하면 `/admin` 으로 간다.
+
+API 로 직접 할 때는 Swagger(`/docs`)에서 관리자로 로그인(`POST /auth/login`)한 뒤:
 
 ```http
 POST /professors/account
@@ -28,6 +32,14 @@ User(role=professor)와 교수 프로필이 한 트랜잭션으로 만들어진�
 |---|---|
 | `/login?role=student\|professor` | 로그인, 학생 회원가입(`&mode=signup`), 소셜 로그인 버튼 |
 | `/account?role=student\|professor` | 연결된 소셜 계정 연결/해제, 비밀번호 설정·변경, (학생) 이름·선호 언어 |
+| `/admin` | 관리자 화면. 지금은 교수 계정 발급·목록. 관리자 토큰이 없으면 로그인으로, 교수자 토큰이면 안내만 보인다 |
+
+### 관리자 화면에 기능 추가하기
+
+`public/admin.js` 는 로그인 확인·메뉴·해시 라우팅(`/admin#professors`)만 맡는 셸이다. 새 기능은
+`public/admin-<이름>.js` 를 만들어 `UniVoiceAdmin.register({ id, label, title, description, render(container, ctx) })`
+로 등록하고 `admin.html` 아래쪽 `<script>` 목록에 한 줄 추가한다. `ctx.api` 는 관리자 토큰을 붙여 호출하고
+만료되면 로그인으로 보낸다. 예시는 `public/admin-professors.js`.
 
 메인 화면에서는 교수자 로그인 카드 아래, 학생 로그인 다이얼로그 아래에 소셜 로그인 버튼과
 회원가입 링크가 붙는다. 교수자 수업 준비 화면의 하단 "설정", 학생 프로필 메뉴의

@@ -112,6 +112,8 @@
   function finishLogin(result) {
     const tokenRole = result.role === "student" ? "student" : "professor";
     A.setToken(tokenRole, result.accessToken);
+    // 돌아갈 곳이 따로 없으면 관리자는 관리자 화면으로 보낸다.
+    if (result.role === "admin" && !nextFromQuery) return location.replace("/admin");
     location.replace(tokenRole === role ? destination() : A.defaultHome(tokenRole));
   }
 

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>UniVoice 관리자</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/auth.css" />
+    <link rel="stylesheet" href="/admin.css" />
+  </head>
+  <body class="admin-body">
+    <!-- 로그인 확인 전/권한 없음 안내 -->
+    <main id="admin-gate" class="admin-gate">
+      <section class="card auth-card">
+        <img src="/logo.svg" alt="UniVoice" class="admin-gate-logo" />
+        <h2 id="gate-title">관리자 확인 중...</h2>
+        <p id="gate-text" class="auth-muted"></p>
+        <div id="gate-actions" class="admin-gate-actions hidden">
+          <button id="gate-relogin" class="btn btn-primary btn-block" type="button">관리자 계정으로 로그인</button>
+          <a class="btn btn-ghost btn-block" href="/professor">수업 화면으로</a>
+        </div>
+      </section>
+    </main>
+
+    <div id="admin-shell" class="admin-shell hidden">
+      <aside class="admin-sidebar">
+        <a class="admin-brand" href="/admin">
+          <img src="/logo.svg" alt="" />
+          <span>UniVoice <small>관리자</small></span>
+        </a>
+        <!-- 섹션 메뉴: admin-*.js 가 등록한 순서대로 admin.js 가 채운다 -->
+        <nav id="admin-nav" class="admin-nav" aria-label="관리자 메뉴"></nav>
+        <div class="admin-sidebar-foot">
+          <a class="btn btn-ghost btn-sm" href="/professor">수업 화면</a>
+          <a class="btn btn-ghost btn-sm" href="/account?role=professor">내 계정</a>
+          <button id="admin-logout" class="btn btn-ghost btn-sm" type="button">로그아웃</button>
+        </div>
+      </aside>
+
+      <main class="admin-main">
+        <header class="admin-header">
+          <div>
+            <h1 id="admin-section-title"></h1>
+            <p id="admin-section-desc" class="auth-muted"></p>
+          </div>
+          <span id="admin-whoami" class="chip"></span>
+        </header>
+        <div id="admin-section" class="admin-section"></div>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status"></div>
+    <script src="/auth-common.js"></script>
+    <script src="/admin.js"></script>
+    <!-- 섹션. 새 관리 기능은 admin-*.js 를 만들고 여기에 한 줄 추가한다. -->
+    <script src="/admin-professors.js"></script>
+  </body>
+</html>

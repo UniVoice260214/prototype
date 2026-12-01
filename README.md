@@ -498,7 +498,7 @@ curl -X POST http://127.0.0.1:8000/retrieve \
 | DELETE | `/auth/oauth/:provider` | 소셜 계정 연결 해제 |
 
 교수자 계정은 회원가입이 없고 관리자가 `POST /professors/account` 로 발급한다.
-화면: `/login`(로그인·학생 가입), `/account`(연동·비밀번호). 설정 방법은
+화면: `/login`(로그인·학생 가입), `/account`(연동·비밀번호), `/admin`(관리자: 교수 계정 발급). 설정 방법은
 [docs/auth-social-login.md](docs/auth-social-login.md).
 
 ### 마스터 데이터
