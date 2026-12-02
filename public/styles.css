@@ -1105,6 +1105,34 @@ legend { margin-bottom: var(--sp-2); }
 }
 .slide-nav .icon-btn { width: 36px; height: 36px; border-color: transparent; }
 .slide-nav .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; background: none; }
+/* 한 페이지짜리 자료는 넘김 버튼 없이 번역 버튼만 남긴다 */
+.slide-nav.single-page #slide-prev,
+.slide-nav.single-page #slide-next,
+.slide-nav.single-page .slide-page-label { display: none; }
+.slide-translate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: 36px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.slide-translate-btn svg { width: 16px; height: 16px; flex: none; }
+.slide-translate-btn:hover { color: var(--color-text); }
+.slide-translate-btn[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+}
+.slide-translate-btn[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+.slide-translate-btn.hidden { display: none; }
 .slide-empty {
   display: grid;
   gap: var(--sp-2);

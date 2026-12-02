@@ -71,6 +71,7 @@
       "caption.speaker": "Professor", "caption.fallback": "Translation failed — showing original", "caption.draft": "Live translation…",
       "audio.unlock": "🔊 Tap to enable sound", "audio.muted": "Sound is off — tap the button on screen",
       "slide.loading": "Loading material…",
+      "slide.showTranslation": "Show translation", "slide.showOriginal": "Show original", "slide.translating": "Translating…", "slide.translateFailed": "Couldn't translate this page — showing the original.", "slide.translateUnavailable": "Text in this material can't be read, so it can't be translated.",
     },
     "ja-JP": {
       "nav.home": "ホーム", "nav.qrShortcut": "QRで入室", "nav.settings": "設定", "nav.contact": "お問い合わせ",
@@ -125,6 +126,7 @@
       "caption.speaker": "教授", "caption.fallback": "翻訳失敗 — 原文を表示", "caption.draft": "リアルタイム翻訳中…",
       "audio.unlock": "🔊 タップして音声をオン", "audio.muted": "音声がオフです — 画面のボタンをタップしてください",
       "slide.loading": "資料を読み込み中…",
+      "slide.showTranslation": "翻訳を表示", "slide.showOriginal": "原文を表示", "slide.translating": "翻訳中…", "slide.translateFailed": "このページは翻訳できなかったため原文を表示します。", "slide.translateUnavailable": "この資料は文字を読み取れないため翻訳できません。",
     },
     "zh-CN": {
       "nav.home": "首页", "nav.qrShortcut": "扫码入场", "nav.settings": "设置", "nav.contact": "联系我们",
@@ -174,6 +176,7 @@
       "caption.speaker": "教授", "caption.fallback": "翻译失败 — 显示原文", "caption.draft": "实时翻译中…",
       "audio.unlock": "🔊 点按开启声音", "audio.muted": "声音已关闭 — 请点按屏幕上的按钮",
       "slide.loading": "正在加载资料…",
+      "slide.showTranslation": "显示译文", "slide.showOriginal": "显示原文", "slide.translating": "翻译中…", "slide.translateFailed": "此页翻译失败，显示原文。", "slide.translateUnavailable": "无法读取此资料中的文字，无法翻译。",
     },
     "zh-TW": {
       "nav.home": "首頁", "nav.qrShortcut": "掃碼入場", "nav.settings": "設定", "nav.contact": "聯絡我們",
@@ -223,6 +226,7 @@
       "caption.speaker": "教授", "caption.fallback": "翻譯失敗 — 顯示原文", "caption.draft": "即時翻譯中…",
       "audio.unlock": "🔊 點一下開啟聲音", "audio.muted": "聲音已關閉 — 請點一下畫面上的按鈕",
       "slide.loading": "正在載入資料…",
+      "slide.showTranslation": "顯示譯文", "slide.showOriginal": "顯示原文", "slide.translating": "翻譯中…", "slide.translateFailed": "此頁翻譯失敗，顯示原文。", "slide.translateUnavailable": "無法讀取此資料中的文字，無法翻譯。",
     },
     "vi-VN": {
       "nav.home": "Trang chủ", "nav.qrShortcut": "Quét QR", "nav.settings": "Cài đặt", "nav.contact": "Liên hệ",
@@ -277,6 +281,7 @@
       "caption.speaker": "Giảng viên", "caption.fallback": "Dịch thất bại — hiển thị bản gốc", "caption.draft": "Đang dịch trực tiếp…",
       "audio.unlock": "🔊 Chạm để bật âm thanh", "audio.muted": "Âm thanh đang tắt — hãy chạm vào nút trên màn hình",
       "slide.loading": "Đang tải tài liệu…",
+      "slide.showTranslation": "Xem bản dịch", "slide.showOriginal": "Xem bản gốc", "slide.translating": "Đang dịch…", "slide.translateFailed": "Không dịch được trang này — đang hiển thị bản gốc.", "slide.translateUnavailable": "Không đọc được chữ trong tài liệu này nên không thể dịch.",
     },
     "mn-MN": {
       "nav.home": "Нүүр", "nav.qrShortcut": "QR уншуулах", "nav.settings": "Тохиргоо", "nav.contact": "Холбоо барих",
@@ -331,6 +336,7 @@
       "caption.speaker": "Багш", "caption.fallback": "Орчуулга амжилтгүй — эх текстийг харуулж байна", "caption.draft": "Шууд орчуулж байна…",
       "audio.unlock": "🔊 Дуу асаахын тулд товшино уу", "audio.muted": "Дуу унтраалттай байна — дэлгэц дээрх товчийг товшино уу",
       "slide.loading": "Материал ачаалж байна…",
+      "slide.showTranslation": "Орчуулгыг харах", "slide.showOriginal": "Эх хувийг харах", "slide.translating": "Орчуулж байна…", "slide.translateFailed": "Энэ хуудсыг орчуулж чадсангүй — эх хувийг харуулж байна.", "slide.translateUnavailable": "Энэ материалын текстийг уншиж чадахгүй тул орчуулах боломжгүй.",
     },
     "uk-UA": {
       "nav.home": "Головна", "nav.qrShortcut": "Сканувати QR", "nav.settings": "Налаштування", "nav.contact": "Зв'язок",
@@ -385,6 +391,7 @@
       "caption.speaker": "Викладач", "caption.fallback": "Переклад не вдався — показано оригінал", "caption.draft": "Перекладається наживо…",
       "audio.unlock": "🔊 Торкніться, щоб увімкнути звук", "audio.muted": "Звук вимкнено — торкніться кнопки на екрані",
       "slide.loading": "Завантаження матеріалу…",
+      "slide.showTranslation": "Показати переклад", "slide.showOriginal": "Показати оригінал", "slide.translating": "Перекладаємо…", "slide.translateFailed": "Не вдалося перекласти цю сторінку — показано оригінал.", "slide.translateUnavailable": "Текст у цьому матеріалі неможливо прочитати, тому переклад недоступний.",
     },
   };
 
@@ -472,6 +479,12 @@
       if (value != null) el.setAttribute("placeholder", value);
     });
     // JS 가 직접 그리는 문구는 data-i18n 을 못 타므로 여기서 다시 그린다.
+    const translateButton = $("slide-translate");
+    if (translateButton && translateButton.getAttribute("aria-busy") !== "true") {
+      $("slide-translate-label").textContent = translateButton.getAttribute("aria-pressed") === "true"
+        ? t("slide.showOriginal", "원문 보기")
+        : t("slide.showTranslation", "번역 보기");
+    }
     refreshJoinedSessionLabel();
     updateStudentProfileUi();
     if (studentScroller) syncAutoscrollButton(studentScroller.pinned);
@@ -2033,6 +2046,31 @@
   const VIEWER_EMPTY = ["아직 등록된 강의 자료가 없습니다", "교수님이 PDF/PPT를 업로드하면 이곳에 바로 표시됩니다."];
   const MATERIAL_DOC_CACHE = 3;
   const viewer = { pdfjs: null, docs: new Map(), doc: null, page: 1, renderTask: null, loadSeq: 0, renderSeq: 0, refreshFailed: false, listSignature: "" };
+  // 슬라이드 번역: 기본은 원문, 버튼으로 켜면 원문 글자 자리에 학생 언어를 덮어 그린다.
+  // 페이지 × 언어 번역은 서버가 저장해 두므로 여기서는 이번 접속 동안만 메모리에 둔다.
+  const SLIDE_TRANSLATE_KEY = "univoice.slideTranslate";
+  const slideTranslation = {
+    on: readSlideTranslatePref(),
+    disabled: false,
+    cache: new Map(),
+    notified: new Set(),
+  };
+
+  function readSlideTranslatePref() {
+    try {
+      return localStorage.getItem(SLIDE_TRANSLATE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function saveSlideTranslatePref(on) {
+    try {
+      localStorage.setItem(SLIDE_TRANSLATE_KEY, on ? "1" : "0");
+    } catch {
+      // 사생활 보호 모드 등 — 이번 접속 동안만 유지
+    }
+  }
 
   function studentRequestOptions(extraBody = {}) {
     // QR 진입은 토큰을 state.autoJoinToken 에 두므로 텍스트박스만 읽으면 게스트 요청이 토큰 없이 나간다.
@@ -2152,7 +2190,9 @@
       viewer.page = 1;
       $("slide-loading").classList.add("hidden");
       $("slide-canvas").hidden = false;
-      $("slide-nav").classList.toggle("hidden", doc.numPages < 2);
+      // 번역 버튼 때문에 한 페이지짜리 자료에도 컨트롤을 띄운다 (넘김 버튼만 숨김).
+      $("slide-nav").classList.toggle("single-page", doc.numPages < 2);
+      $("slide-nav").classList.toggle("hidden", doc.numPages < 2 && slideTranslation.disabled);
       await renderSlidePage();
     } catch (error) {
       if (seq !== viewer.loadSeq) return;
@@ -2234,6 +2274,258 @@
     $("slide-page-label").textContent = `${viewer.page} / ${doc.numPages}`;
     $("slide-prev").disabled = viewer.page <= 1;
     $("slide-next").disabled = viewer.page >= doc.numPages;
+    if (slideTranslation.on && !slideTranslation.disabled) {
+      await drawSlideTranslation(seq, doc, canvas, dpr);
+    } else {
+      updateSlideTranslateButton(false);
+    }
+  }
+
+  // ── 슬라이드 번역 오버레이 ─────────────────────────────────────────
+  // 서버가 준 블록 좌표(scale=1, PDF pt)에 렌더 배율을 곱해 같은 자리에 그린다.
+  // 원문 글자는 그 자리의 배경색 박스로 가리고, 번역문은 박스(필요하면 옆·아래로
+  // 넓힌 영역)에 맞게 글자 크기를 줄여 넣는다.
+  function slideTranslationKey(materialId, locale, page) {
+    return `${materialId}|${locale}|${page}`;
+  }
+
+  function fetchSlideTranslation(materialId, page) {
+    const locale = state.selectedStudentLocale;
+    const key = slideTranslationKey(materialId, locale, page);
+    if (!slideTranslation.cache.has(key)) {
+      const promise = api(
+        `/sessions/${state.studentSessionId}/materials/${materialId}/translation`,
+        studentRequestOptions({ locale, page }),
+      ).then((data) => {
+        // 실패한 페이지는 다음에 다시 열 때 재시도하도록 캐시에 남기지 않는다.
+        if (data.status === "failed") slideTranslation.cache.delete(key);
+        return data;
+      });
+      promise.catch(() => slideTranslation.cache.delete(key));
+      slideTranslation.cache.set(key, promise);
+    }
+    return slideTranslation.cache.get(key);
+  }
+
+  async function drawSlideTranslation(seq, doc, canvas, dpr) {
+    const materialId = state.activeMaterialId;
+    const pageNumber = viewer.page;
+    const stale = () => seq !== viewer.renderSeq || viewer.doc !== doc || !slideTranslation.on;
+    updateSlideTranslateButton(true, true);
+    let data;
+    try {
+      data = await fetchSlideTranslation(materialId, pageNumber);
+    } catch (error) {
+      if (stale()) return;
+      updateSlideTranslateButton(true);
+      notifySlideTranslation(`${materialId}|${pageNumber}`, t("slide.translateFailed", "이 페이지는 번역하지 못해 원문을 보여줍니다."));
+      return;
+    }
+    if (stale()) return;
+    updateSlideTranslateButton(true);
+    if (data.status === "disabled") {
+      slideTranslation.disabled = true;
+      slideTranslation.on = false;
+      updateSlideTranslateButton(false);
+      $("slide-nav").classList.toggle("hidden", doc.numPages < 2);
+      return;
+    }
+    if (data.status === "unavailable") {
+      notifySlideTranslation(`${materialId}|unavailable`, t("slide.translateUnavailable", "이 자료는 글자를 읽을 수 없어 번역할 수 없습니다."));
+      return;
+    }
+    if (data.status === "failed") {
+      notifySlideTranslation(`${materialId}|${pageNumber}`, t("slide.translateFailed", "이 페이지는 번역하지 못해 원문을 보여줍니다."));
+      return;
+    }
+    if (data.blocks.length && data.width > 0) {
+      paintSlideTranslation(canvas.getContext("2d"), data, canvas.width / data.width, dpr);
+    }
+    // 다음 장은 미리 받아 둔다 (서버도 미리 번역 중이지만, 넘길 때 기다림을 줄인다).
+    if (pageNumber < doc.numPages) fetchSlideTranslation(materialId, pageNumber + 1).catch(() => undefined);
+  }
+
+  function notifySlideTranslation(key, message) {
+    if (slideTranslation.notified.has(key)) return;
+    slideTranslation.notified.add(key);
+    toast(message, "error");
+  }
+
+  function updateSlideTranslateButton(on, busy = false) {
+    const button = $("slide-translate");
+    button.classList.toggle("hidden", slideTranslation.disabled);
+    button.setAttribute("aria-pressed", String(on));
+    button.setAttribute("aria-busy", String(busy));
+    $("slide-translate-label").textContent = busy
+      ? t("slide.translating", "번역 중…")
+      : on ? t("slide.showOriginal", "원문 보기") : t("slide.showTranslation", "번역 보기");
+  }
+
+  function toggleSlideTranslation() {
+    if (slideTranslation.disabled) return;
+    slideTranslation.on = !slideTranslation.on;
+    saveSlideTranslatePref(slideTranslation.on);
+    renderSlidePage().catch(() => undefined);
+  }
+
+  const CJK_CHAR = /[぀-ヿ㐀-鿿豈-﫿＀-￯]/;
+  const TEXT_TOKEN = /[぀-ヿ㐀-鿿豈-﫿＀-￯]|[^\s぀-ヿ㐀-鿿豈-﫿＀-￯]+|\s+/g;
+
+  // 공백 단위로 줄바꿈하고, 한·중·일 글자는 글자마다 끊을 수 있게 한다.
+  function wrapSlideText(ctx, text, maxWidth) {
+    const lines = [];
+    let line = "";
+    const pushToken = (token) => {
+      const candidate = line + token;
+      if (!line.trim() || ctx.measureText(candidate).width <= maxWidth) {
+        line = candidate;
+        return;
+      }
+      lines.push(line.trimEnd());
+      line = token.trimStart();
+    };
+    for (const token of text.match(TEXT_TOKEN) || []) {
+      if (!/\s/.test(token) && !CJK_CHAR.test(token) && ctx.measureText(token).width > maxWidth) {
+        // 한 단어가 폭보다 길면 글자 단위로 쪼갠다.
+        for (const char of token) pushToken(char);
+      } else {
+        pushToken(token);
+      }
+    }
+    if (line.trim()) lines.push(line.trimEnd());
+    return lines;
+  }
+
+  function fitSlideBlock(ctx, block, ratio, dpr, fontFamily, weight) {
+    const base = block.fontSize * ratio;
+    const minSize = Math.max(base * 0.55, 9 * dpr);
+    const width = block.w * ratio;
+    const maxWidth = Math.max(width, block.maxW * ratio);
+    const maxHeight = Math.max(block.h, block.maxH) * ratio;
+    const widths = [width, width * 1.25, width * 1.5, width * 2, maxWidth]
+      .filter((value) => value <= maxWidth + 0.5)
+      .sort((a, b) => a - b);
+    const measure = (size, limit) => {
+      ctx.font = `${weight} ${size}px ${fontFamily}`;
+      const lines = wrapSlideText(ctx, block.text, limit);
+      const textWidth = Math.max(0, ...lines.map((line) => ctx.measureText(line).width));
+      const height = lines.length * size * 1.25 - size * 0.25;
+      return { size, lines, width: textWidth, height };
+    };
+    // 서버는 그림 위치를 모르므로 옆으로 크게 넓히는 건 뒤로 미룬다.
+    // 순서: 원래 높이 안(조금 넓히기) → 아래로 늘리기(조금 넓히기) → 크게 넓히기.
+    // 버튼·도형 안 짧은 글자는 첫 단계에서 한 줄로 끝나 도형 밖으로 삐져나오지 않는다.
+    const ownHeight = block.h * ratio * 1.15;
+    const narrow = widths.filter((value) => value <= width * 1.25 + 0.5);
+    const stages = [
+      [ownHeight, narrow, [1, 0.92, 0.85]],
+      [maxHeight, narrow, [1, 0.92, 0.85]],
+      [ownHeight, widths, [1, 0.92, 0.85, 0.78]],
+      [maxHeight, widths, [1, 0.92, 0.85, 0.78]],
+    ];
+    for (const [heightLimit, limits, scales] of stages) {
+      for (const scale of scales) {
+        for (const limit of limits) {
+          const fit = measure(base * scale, limit);
+          if (fit.height <= heightLimit) return fit;
+        }
+      }
+    }
+    // 그래도 넘치면 최대 폭에서 글자를 더 줄인다.
+    for (let size = base * 0.78; size > minSize; size *= 0.9) {
+      const fit = measure(size, maxWidth);
+      if (fit.height <= maxHeight) return fit;
+    }
+    return measure(minSize, maxWidth);
+  }
+
+  // 원문 블록 테두리 바깥 픽셀 중 가장 흔한 색 = 배경색.
+  function sampleBackground(ctx, x, y, w, h) {
+    const left = Math.max(0, Math.floor(x));
+    const top = Math.max(0, Math.floor(y));
+    const right = Math.min(ctx.canvas.width, Math.ceil(x + w));
+    const bottom = Math.min(ctx.canvas.height, Math.ceil(y + h));
+    if (right - left < 2 || bottom - top < 2) return [255, 255, 255];
+    const { data } = ctx.getImageData(left, top, right - left, bottom - top);
+    const width = right - left;
+    const height = bottom - top;
+    const counts = new Map();
+    let best = null;
+    const add = (px, py) => {
+      const i = (py * width + px) * 4;
+      const key = ((data[i] >> 3) << 10) | ((data[i + 1] >> 3) << 5) | (data[i + 2] >> 3);
+      const entry = counts.get(key) || { n: 0, r: data[i], g: data[i + 1], b: data[i + 2] };
+      entry.n += 1;
+      counts.set(key, entry);
+      if (!best || entry.n > best.n) best = entry;
+    };
+    for (let px = 0; px < width; px += 1) { add(px, 0); add(px, height - 1); }
+    for (let py = 1; py < height - 1; py += 1) { add(0, py); add(width - 1, py); }
+    return best ? [best.r, best.g, best.b] : [255, 255, 255];
+  }
+
+  // 원문 글자색: 블록 안에서 배경과 확실히 다른 픽셀 중 가장 흔한 색.
+  // 못 찾으면 배경 밝기에 맞춰 검정/흰색.
+  function sampleTextColor(ctx, x, y, w, h, background) {
+    const [br, bg, bb] = background;
+    const fallback = 0.299 * br + 0.587 * bg + 0.114 * bb > 150 ? [17, 24, 39] : [255, 255, 255];
+    const left = Math.max(0, Math.floor(x));
+    const top = Math.max(0, Math.floor(y));
+    const width = Math.min(ctx.canvas.width, Math.ceil(x + w)) - left;
+    const height = Math.min(ctx.canvas.height, Math.ceil(y + h)) - top;
+    if (width < 2 || height < 2) return fallback;
+    const { data } = ctx.getImageData(left, top, width, height);
+    const counts = new Map();
+    let best = null;
+    const step = Math.max(1, Math.floor(Math.min(width, height) / 40));
+    for (let py = 0; py < height; py += step) {
+      for (let px = 0; px < width; px += step) {
+        const i = (py * width + px) * 4;
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        if (Math.abs(r - br) + Math.abs(g - bg) + Math.abs(b - bb) < 160) continue;
+        const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+        const entry = counts.get(key) || { n: 0, r, g, b };
+        entry.n += 1;
+        counts.set(key, entry);
+        if (!best || entry.n > best.n) best = entry;
+      }
+    }
+    return best && best.n >= 3 ? [best.r, best.g, best.b] : fallback;
+  }
+
+  function paintSlideTranslation(ctx, data, ratio, dpr) {
+    const fontFamily = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
+    const sizes = data.blocks.map((block) => block.fontSize).sort((a, b) => a - b);
+    const median = sizes[Math.floor(sizes.length / 2)] || 0;
+    // 배경색은 아무것도 덮기 전에 전부 재 둔다 (앞 블록의 박스가 섞이지 않게).
+    const plans = data.blocks.map((block) => {
+      const weight = block.fontSize >= median * 1.5 && block.fontSize >= 20 ? 700 : 500;
+      const fit = fitSlideBlock(ctx, block, ratio, dpr, fontFamily, weight);
+      const pad = Math.max(2, fit.size * 0.15);
+      const x = block.x * ratio;
+      const y = block.y * ratio;
+      const background = sampleBackground(ctx, x - pad - 2, y - pad - 2, block.w * ratio + pad * 2 + 4, block.h * ratio + pad * 2 + 4);
+      const color = sampleTextColor(ctx, x, y, block.w * ratio, block.h * ratio, background);
+      return { block, fit, pad, x, y, weight, background, color };
+    });
+    for (const { block, fit, pad, x, y, weight, background, color } of plans) {
+      const [r, g, b] = background;
+      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      ctx.fillRect(
+        x - pad,
+        y - pad,
+        Math.max(block.w * ratio, fit.width) + pad * 2,
+        Math.max(block.h * ratio, fit.height) + pad * 2,
+      );
+      ctx.fillStyle = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+      ctx.font = `${weight} ${fit.size}px ${fontFamily}`;
+      ctx.textBaseline = "top";
+      fit.lines.forEach((line, index) => {
+        ctx.fillText(line, x, y + index * fit.size * 1.25);
+      });
+    }
   }
 
   function moveSlide(step) {
@@ -2247,6 +2539,8 @@
   function setupSlideNav() {
     $("slide-prev").addEventListener("click", () => moveSlide(-1));
     $("slide-next").addEventListener("click", () => moveSlide(1));
+    $("slide-translate").addEventListener("click", toggleSlideTranslation);
+    updateSlideTranslateButton(false);
     document.addEventListener("keydown", (event) => {
       if ($("student-live").classList.contains("hidden")) return;
       if (event.target.matches("input, textarea, select")) return;
@@ -2282,6 +2576,9 @@
     viewer.docs.clear();
     viewer.doc = null;
     viewer.page = 1;
+    slideTranslation.cache.clear();
+    slideTranslation.notified.clear();
+    slideTranslation.disabled = false;
     state.studentMaterials = [];
     state.activeMaterialId = "";
     viewer.listSignature = "";
