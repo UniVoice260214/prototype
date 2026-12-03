@@ -10,6 +10,7 @@ export interface StudentSessionSummary {
   sessionId: string;
   courseId: string;
   courseName: string;
+  sectionName: string | null;
   status: string;
   startedAt: Date;
   endedAt: Date | null;
@@ -43,6 +44,7 @@ export class StudentService {
         sessionId: row.sessionId,
         courseId: row.session.courseId,
         courseName: row.session.course?.name ?? '',
+        sectionName: row.session.sectionName,
         status: row.session.status,
         startedAt: row.session.startedAt,
         endedAt: row.session.endedAt,

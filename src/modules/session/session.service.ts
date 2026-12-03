@@ -57,19 +57,11 @@ export class SessionService {
       dto.courseId,
       user,
     );
-    const activeSession = await this.sessions.findOne({
-      where: { courseId: dto.courseId, status: 'active' },
-    });
-    if (activeSession) {
-      throw new BadRequestException(
-        `Course already has an active session: ${activeSession.id}`,
-      );
-    }
-
     const roomName = `session-${uuid()}`;
     const session = await this.sessions.save(
       this.sessions.create({
         courseId: dto.courseId,
+        sectionName: dto.sectionName?.trim() || null,
         liveKitRoomName: roomName,
         status: 'active',
         targetLocales: dto.targetLocales,
@@ -81,6 +73,10 @@ export class SessionService {
       // 과목 전공을 세션 설정과 이벤트에 함께 실어 워커가 그 전공 RAG 만 쓰게 한다.
       const major = course.major ?? null;
       await this.liveKit.createRoom(roomName);
+      const liveKit = await this.createProfessorToken(
+        session,
+        course.professorId,
+      );
       await this.prewarmRedis(session, major);
       await this.events.publishSessionStarted({
         sessionId: session.id,
@@ -90,10 +86,7 @@ export class SessionService {
         major,
       });
 
-      return {
-        session,
-        liveKit: await this.createProfessorToken(session, course.professorId),
-      };
+      return { session, liveKit };
     } catch (err) {
       await this.sessions.delete(session.id).catch(() => undefined);
       await this.liveKit.deleteRoom(roomName).catch(() => undefined);
@@ -268,6 +261,7 @@ export class SessionService {
       status: session.status,
       targetLocales: session.targetLocales,
       courseName: course?.name ?? '',
+      sectionName: session.sectionName,
     };
   }
 
