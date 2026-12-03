@@ -644,6 +644,66 @@ legend { margin-bottom: var(--sp-2); }
   box-shadow: var(--shadow-lg);
   z-index: 5;
 }
+/* ── 폰: 수업 중 화면은 상태·조작 → 자막 → 자료 순서로 ─────── */
+#professor-live > .live-card { order: 1; }
+#professor-live > .caption-panel { order: 2; }
+#professor-live > .material-row { order: 3; }
+#professor-live > .live-material-card { order: 4; }
+#professor-live > .lang-route { order: 5; }
+#professor-live > .app-bar { order: 0; }
+
+/* ── 노트북(≥1024px): 폰 프레임 대신 넓은 2열 화면 ──────────── */
+@media (min-width: 1024px) {
+  .phone-page {
+    width: min(100%, 1200px);
+    border: 0;
+    /* 아래 탭 바(고정) 높이만큼 비워 둔다 */
+    padding: 0 var(--sp-8) calc(var(--bottom-nav-h) + var(--sp-6));
+    gap: var(--sp-5);
+  }
+  .app-bar { margin: 0 calc(var(--sp-8) * -1); padding: var(--sp-3) var(--sp-8); }
+
+  /* 로그인: 가운데 정렬된 좁은 카드 */
+  #professor-login { align-items: center; }
+  #professor-login .app-bar { align-self: stretch; }
+  #professor-login .auth-copy,
+  #professor-login .login-card { width: min(100%, 420px); }
+  #professor-login .auth-copy { margin-top: 12vh; }
+
+  /* 수업 준비: 왼쪽 과목·언어·시작, 오른쪽 강의 자료 */
+  #professor-setup:not(.hidden) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    align-content: start;
+    column-gap: var(--sp-6);
+  }
+  #professor-setup > .app-bar { grid-column: 1 / -1; }
+  #professor-setup > .setup-card:not(.materials-card) { grid-column: 1; grid-row: 2; }
+  #professor-setup > .materials-card { grid-column: 2; grid-row: 2 / span 3; align-self: start; }
+  #professor-setup > #start-session { grid-column: 1; grid-row: 3; }
+  #professor-setup > #recover-session { grid-column: 1; grid-row: 4; }
+
+  /* 수업 중: 가운데 실시간 원문 자막을 크게, 오른쪽에 조작·자료 */
+  #professor-live:not(.hidden) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: auto auto auto auto 1fr;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    column-gap: var(--sp-6);
+    padding-bottom: calc(var(--bottom-nav-h) + var(--sp-4));
+  }
+  #professor-live > .app-bar { grid-column: 1 / -1; grid-row: 1; }
+  #professor-live > .caption-panel { grid-column: 1; grid-row: 2 / -1; min-height: 0; }
+  #professor-live > .live-card { grid-column: 2; grid-row: 2; }
+  #professor-live > .material-row { grid-column: 2; grid-row: 3; }
+  #professor-live > .live-material-card { grid-column: 2; grid-row: 4; }
+  #professor-live > .lang-route { grid-column: 2; grid-row: 5; align-self: start; }
+  #professor-live .caption-scroll { font-size: var(--fs-lg); }
+}
+
 /* ============================================================
    학생 화면
    ============================================================ */
@@ -791,16 +851,31 @@ legend { margin-bottom: var(--sp-2); }
 }
 .lecture-row-icon svg { width: 24px; height: 24px; }
 .lecture-row-body { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.lecture-row-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lecture-row-meta {
-  font-size: var(--fs-xs);
+.lecture-row-name { font-weight: 700; font-size: var(--fs-md); overflow-wrap: anywhere; }
+/* 상태 안내는 잘리지 않게 줄바꿈한다 */
+.lecture-row-meta { font-size: var(--fs-xs); color: var(--color-text-secondary); overflow-wrap: anywhere; }
+
+/* 입장 전 언어 선택 — 입장 버튼 바로 위 */
+.join-locales legend { font-size: var(--fs-sm); font-weight: 700; color: var(--color-text); }
+
+/* 입장 링크 직접 입력 — QR 로 들어오면 접혀 있다 */
+.token-manual { border-top: 1px solid var(--color-border); padding-top: var(--sp-2); }
+.token-manual summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  font-size: var(--fs-sm);
+  font-weight: 600;
   color: var(--color-text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.token-field { font-size: var(--fs-xs); }
-.token-field textarea { font-size: var(--fs-sm); }
+.token-manual summary::-webkit-details-marker { display: none; }
+.token-manual summary::after { content: "\25BE"; margin-left: 6px; }
+.token-manual[open] summary::after { content: "\25B4"; }
+.token-manual > small { display: block; margin-top: var(--sp-1); color: var(--color-text-secondary); font-size: var(--fs-xs); }
+.token-field { display: grid; gap: var(--sp-1); font-size: var(--fs-xs); }
+.token-field textarea { font-size: var(--fs-sm); word-break: break-all; }
 
 /* 2-column 콘텐츠 */
 .dashboard-columns {
@@ -830,20 +905,6 @@ legend { margin-bottom: var(--sp-2); }
 .language-route strong { overflow-wrap: anywhere; }
 .language-route small { color: var(--color-text-secondary); }
 .language-route .arrow { color: var(--color-text-tertiary); }
-.locale-details summary {
-  list-style: none;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-target);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--color-primary);
-}
-.locale-details summary::-webkit-details-marker { display: none; }
-.locale-details summary::after { content: "\25BE"; margin-left: 6px; }
-.locale-details[open] summary::after { content: "\25B4"; }
-.locale-details fieldset { margin-top: var(--sp-2); }
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -857,7 +918,12 @@ legend { margin-bottom: var(--sp-2); }
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: var(--sp-2);
 }
-.student-locale-list .locale-option > span { flex-direction: row; align-items: center; gap: var(--sp-2); }
+.student-locale-list .locale-option > span { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--sp-2); }
+.student-locale-list .locale-option > span > span { min-height: 0; }
+/* 폰 폭: 2열로 놓아 입장 버튼이 첫 화면에 보이게 한다 */
+@media (max-width: 640px) {
+  .student-locale-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .student-locale-list .locale-option b {
   width: 30px;
   height: 30px;
@@ -986,6 +1052,29 @@ legend { margin-bottom: var(--sp-2); }
   font-weight: 600;
 }
 .more-menu-items button:hover { background: var(--color-surface-sunken); }
+/* 언어 정보는 폰 폭(툴바에서 언어 칩이 숨을 때)에만 메뉴에 보인다 */
+.more-menu-info { display: none; gap: 2px; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--color-border); }
+.more-menu-info small { font-size: var(--fs-xs); color: var(--color-text-secondary); }
+.more-menu-info strong { font-size: var(--fs-sm); }
+
+/* 폰 폭 툴바: [뒤로] [수업 이름] [상태 점] [⋯] 만 남긴다 */
+@media (max-width: 640px) {
+  .viewer-toolbar { gap: var(--sp-2); padding: var(--sp-2); }
+  .slide-header span { display: none; }
+  .slide-header h1 { font-size: var(--fs-md); }
+  .toolbar-lang, #transcript-toggle { display: none; }
+  .toolbar-status { padding: 0; width: 28px; height: 28px; justify-content: center; }
+  .toolbar-status > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .more-menu-info { display: grid; }
+  .student-translation { padding: var(--sp-2); gap: var(--sp-2); }
+}
 
 /* 메인: 슬라이드 + 자막 split (≥1024px) */
 .viewer-main {
@@ -1063,6 +1152,8 @@ legend { margin-bottom: var(--sp-2); }
   justify-content: center;
   background: var(--color-surface-sunken);
 }
+/* hidden 속성이 display:block 에 덮이면 빈 흰 상자가 남아 안내 문구를 밀어낸다 */
+.slide-canvas[hidden] { display: none; }
 .slide-canvas {
   display: block;
   max-width: 100%;

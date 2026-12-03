@@ -10,7 +10,8 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <button id="switch-mode" class="mode-switch" type="button">학생 화면</button>
+    <!-- 시연용 전환 버튼: ?demo=1 로 열었을 때만 보인다 (app.js setModeSwitchVisible) -->
+    <button id="switch-mode" class="mode-switch hidden" type="button">학생 화면 보기</button>
 
     <main id="professor-app" class="professor-app">
       <section id="professor-login" class="phone-page auth-page">
@@ -244,16 +245,27 @@
               <span class="lecture-row-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
               </span>
+              <!-- 수업명·상태 문구는 refreshJoinedSessionLabel() 이 그린다 -->
               <span class="lecture-row-body">
                 <span id="joined-session-label" class="lecture-row-name">QR을 스캔해 강의에 입장하세요.</span>
-                <span class="lecture-row-meta" data-i18n="today.emptyHint">입장 토큰을 확인하면 실시간 수업이 연결됩니다.</span>
+                <span id="joined-session-meta" class="lecture-row-meta">교수님 화면의 QR을 스캔하거나, 받은 입장 링크를 붙여 넣으세요.</span>
               </span>
-              <button id="join-session" class="btn btn-primary" type="button" data-i18n="join.enter">입장</button>
             </div>
-            <!-- label 안에 textarea 가 있어 텍스트만 span 으로 감싼다 (data-i18n 이 자식을 지우지 않게) -->
-            <label class="token-field"><span data-i18n="token.manualLabel">입장 토큰</span>
-              <textarea id="join-token" rows="2" data-i18n-placeholder="token.manualPlaceholder" placeholder="QR 링크로 접속하면 자동으로 입력됩니다."></textarea>
-            </label>
+            <!-- 입장 전에 꼭 정해야 하는 번역 언어는 접지 않고 입장 버튼 바로 위에 둔다 -->
+            <fieldset class="join-locales">
+              <legend data-i18n="join.chooseLocale">수업을 들을 언어를 선택하세요</legend>
+              <div id="student-locales" class="student-locale-list"></div>
+            </fieldset>
+            <button id="join-session" class="btn btn-primary btn-lg btn-block" type="button" data-i18n="join.enter">입장</button>
+            <!-- QR 로 들어오면 접혀 있고, 링크 없이 들어오면(노트북 등) 펼쳐진다 -->
+            <details id="token-manual" class="token-manual">
+              <summary data-i18n="token.manualSummary">입장 링크 직접 입력</summary>
+              <!-- label 안에 textarea 가 있어 텍스트만 span 으로 감싼다 (data-i18n 이 자식을 지우지 않게) -->
+              <label class="token-field"><span data-i18n="token.manualLabel">입장 링크</span>
+                <textarea id="join-token" rows="2" autocomplete="off" spellcheck="false" data-i18n-placeholder="token.manualPlaceholder" placeholder="교수님이 공유한 입장 링크를 붙여 넣으세요."></textarea>
+              </label>
+              <small data-i18n="token.manualHint">입장 링크는 다른 사람과 공유하지 마세요.</small>
+            </details>
           </section>
 
           <div class="dashboard-columns">
@@ -275,15 +287,8 @@
               <div class="language-route">
                 <div><small data-i18n="settings.lectureLang">강의 언어</small><strong data-i18n="lang.korean">한국어</strong></div>
                 <span class="arrow" aria-hidden="true">→</span>
-                <div><small data-i18n="settings.displayLang">화면 표시 언어</small><strong id="selected-language">베트남어 · Tiếng Việt</strong></div>
+                <div><small data-i18n="settings.displayLang">화면 표시 언어</small><strong id="selected-language">Tiếng Việt</strong></div>
               </div>
-              <details class="locale-details">
-                <summary data-i18n="settings.changeLocale">번역 언어 변경</summary>
-                <fieldset>
-                  <legend class="visually-hidden" data-i18n="locales.legend">번역 언어 선택</legend>
-                  <div id="student-locales" class="student-locale-list"></div>
-                </fieldset>
-              </details>
             </section>
 
           </div>
@@ -314,6 +319,8 @@
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
             </summary>
             <div class="more-menu-items">
+              <!-- 폰 폭에서는 툴바의 언어 칩이 숨으므로 여기서 보여준다 -->
+              <div class="more-menu-info"><small data-i18n="live.language">언어</small><strong id="more-locale-label"></strong></div>
               <button id="show-history" type="button" data-i18n="live.history">자막 기록</button>
             </div>
           </details>
@@ -393,8 +400,8 @@
 
     <dialog id="history-dialog" class="history-dialog">
       <button id="close-history" class="dialog-close" type="button" aria-label="닫기">×</button>
-      <h2>자막 기록</h2>
-      <p class="history-caption">수업을 선택하면 해당 수업의 전체 자막을 볼 수 있습니다.</p>
+      <h2 id="history-title">자막 기록</h2>
+      <p id="history-caption" class="history-caption">수업을 선택하면 해당 수업의 전체 자막을 볼 수 있습니다.</p>
       <select id="history-session-select" class="history-session-select hidden"></select>
       <div id="history-list" class="history-list">
         <p class="history-empty">아직 저장된 자막이 없습니다.</p>
