@@ -18,6 +18,7 @@ function makeSession(overrides: Record<string, unknown> = {}) {
   return {
     id: 'session-123',
     courseId: 'course-1',
+    sectionName: null,
     liveKitRoomName: 'room-1',
     status: 'active',
     targetLocales: ['vi-VN'],
@@ -39,15 +40,17 @@ function makeService(options: {
 }) {
   const order = options.order ?? [];
   const session = options.session ?? makeSession();
+  let nextSessionId = 1;
   const sessions = {
     findOne: jest.fn(async () => session),
     save: jest.fn(async (entity) => {
       order.push('db.save');
-      return entity;
+      return entity.id ? entity : { ...entity, id: `new-${nextSessionId++}` };
     }),
     create: jest.fn((entity) => entity),
-    delete: jest.fn(),
+    delete: jest.fn(async () => undefined),
   };
+  const pipeline = { set: jest.fn(), exec: jest.fn() };
   const redis = {
     set: jest.fn(async (...args: unknown[]) => {
       order.push(`redis.set:${args[1]}`);
@@ -62,7 +65,7 @@ function makeService(options: {
     del: jest.fn(async (..._keys: string[]) => {
       order.push('redis.del');
     }),
-    multi: jest.fn(),
+    multi: jest.fn(() => pipeline),
   };
   const liveKit = {
     createRoom: jest.fn(),
@@ -90,6 +93,7 @@ function makeService(options: {
     findCourseForUser: jest.fn(async () => ({
       id: 'course-1',
       professorId: 'professor-1',
+      major: 'ai',
     })),
     findSessionForUser: jest.fn(async () => {
       if (options.sessionAccessError) throw options.sessionAccessError;
@@ -101,14 +105,17 @@ function makeService(options: {
   };
 
   const courses = {
-    findOne: jest.fn(async () => ({ id: session.courseId, name: 'Test Course' })),
+    findOne: jest.fn(async () => ({
+      id: session.courseId,
+      name: 'Test Course',
+    })),
   };
   const attendances = { upsert: jest.fn(async () => undefined) };
 
   const service = new SessionService(
     sessions as any,
     attendances as any,
-    { find: jest.fn() } as any,
+    { find: jest.fn(async () => []) } as any,
     courses as any,
     redis as any,
     liveKit as any,
@@ -125,6 +132,7 @@ function makeService(options: {
     sessions,
     courses,
     redis,
+    pipeline,
     liveKit,
     events,
     config,
@@ -194,16 +202,67 @@ describe('SessionService recovery', () => {
 });
 
 describe('SessionService.start', () => {
-  it('rejects starting a second active session for the same course', async () => {
-    const { service, liveKit } = makeService({});
+  const professor: AuthUser = {
+    type: 'user',
+    role: 'professor',
+    sub: 'user-1',
+  };
+  const dto = { courseId: 'course-1', targetLocales: ['vi-VN'] };
 
-    await expect(
+  it('starts simultaneous sections with separate rooms and worker configs under the same major', async () => {
+    const { service, liveKit, events, pipeline } = makeService({});
+    const [a, b] = await Promise.all([
+      service.start({ ...dto, sectionName: ' A반 ' }, professor),
       service.start(
-        { courseId: 'course-1', targetLocales: ['vi-VN'] },
-        ADMIN_USER,
+        { ...dto, sectionName: 'B반', targetLocales: ['zh-CN'] },
+        professor,
       ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(liveKit.createRoom).not.toHaveBeenCalled();
+    ]);
+    expect(a.session.sectionName).toBe('A반');
+    expect(b.session.sectionName).toBe('B반');
+    expect(a.session.id).not.toBe(b.session.id);
+    expect(a.liveKit.roomName).not.toBe(b.liveKit.roomName);
+    for (const { session, liveKit: grant } of [a, b]) {
+      const event = {
+        sessionId: session.id,
+        courseId: dto.courseId,
+        major: 'ai',
+        liveKitRoomName: session.liveKitRoomName,
+        targetLocales: session.targetLocales,
+      };
+      expect(grant.roomName).toBe(session.liveKitRoomName);
+      expect(liveKit.createRoom).toHaveBeenCalledWith(grant.roomName);
+      expect(events.publishSessionStarted).toHaveBeenCalledWith(event);
+      const config = pipeline.set.mock.calls.find(
+        ([key]) => key === RedisKeys.sessionConfig(session.id),
+      );
+      expect(JSON.parse(config![1])).toMatchObject(event);
+    }
+  });
+
+  it('continues to accept a session without a section name', async () => {
+    const { service } = makeService({});
+    const { session } = await service.start(dto, professor);
+    expect(session.sectionName).toBeNull();
+  });
+
+  it('cleans up only the failed room when issuing its professor token fails', async () => {
+    const { service, sessions, liveKit, redis, events } = makeService({});
+    const a = await service.start({ ...dto, sectionName: 'A반' }, professor);
+    liveKit.createAccessToken.mockRejectedValueOnce(
+      new Error('cannot issue token'),
+    );
+    await expect(
+      service.start({ ...dto, sectionName: 'B반' }, professor),
+    ).rejects.toThrow('cannot issue token');
+    expect(events.publishSessionStarted).toHaveBeenCalledTimes(1);
+    expect(sessions.delete).toHaveBeenCalledWith('new-2');
+    expect(liveKit.deleteRoom).toHaveBeenCalledTimes(1);
+    expect(liveKit.deleteRoom).not.toHaveBeenCalledWith(a.liveKit.roomName);
+    expect(redis.del).toHaveBeenCalledWith(
+      RedisKeys.sessionConfig('new-2'),
+      RedisKeys.sessionStatus('new-2'),
+    );
   });
 });
 

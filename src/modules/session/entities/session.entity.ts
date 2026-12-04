@@ -28,6 +28,9 @@ export class Session {
   @JoinColumn({ name: 'courseId' })
   course: Course;
 
+  @Column({ type: 'varchar', length: 60, nullable: true })
+  sectionName: string | null;
+
   @Index({ unique: true })
   @Column({ type: 'varchar', length: 200 })
   liveKitRoomName: string;

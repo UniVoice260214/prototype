@@ -69,6 +69,10 @@ function makeService(options: {
   const config = {
     get: jest.fn((_key: string, fallback?: unknown) => fallback),
   };
+  const translation = {
+    pretranslateMaterial: jest.fn(async () => undefined),
+    getPage: jest.fn(async () => ({ status: 'ready', blocks: [] })),
+  };
 
   const service = new MaterialService(
     repo as any,
@@ -81,8 +85,18 @@ function makeService(options: {
     preview as any,
     liveKit as any,
     config as any,
+    translation as any,
   );
-  return { service, repo, sessions, blob, preview, liveKit, studentAccess };
+  return {
+    service,
+    repo,
+    sessions,
+    blob,
+    preview,
+    liveKit,
+    studentAccess,
+    translation,
+  };
 }
 
 /** 응답 뒤에 이어지는 비동기 변환(void promise)이 끝날 때까지 돌린다. */
@@ -96,7 +110,7 @@ describe('MaterialService preview pipeline', () => {
   const dto = { courseId: 'course-1', sourceType: 'lecture' as const };
 
   it('marks PDF uploads as ready immediately and notifies active rooms', async () => {
-    const { service, blob, preview, liveKit } = makeService({});
+    const { service, blob, preview, liveKit, translation } = makeService({});
     const material = await service.upload(
       makeFile('week1.pdf', 'application/pdf'),
       dto,
@@ -106,6 +120,7 @@ describe('MaterialService preview pipeline', () => {
     expect(material.previewStatus).toBe('ready');
     expect(material.previewBlobUrl).toBe(material.blobUrl);
     expect(preview.convertToPdf).not.toHaveBeenCalled();
+    expect(translation.pretranslateMaterial).toHaveBeenCalledWith(material);
     expect(blob.upload).toHaveBeenCalledTimes(1);
     expect(liveKit.sendData).toHaveBeenCalledWith(
       'room-1',
@@ -126,7 +141,7 @@ describe('MaterialService preview pipeline', () => {
   });
 
   it('converts PPT to PDF after responding and announces the ready preview', async () => {
-    const { service, repo, blob, liveKit } = makeService({
+    const { service, repo, blob, liveKit, translation } = makeService({
       converted: Buffer.from('%PDF'),
     });
     const material = await service.upload(
@@ -139,6 +154,8 @@ describe('MaterialService preview pipeline', () => {
     );
     expect(material.previewStatus).toBe('pending');
     expect(material.previewBlobUrl).toBeNull();
+    // 변환 전에는 번역할 PDF 가 없다
+    expect(translation.pretranslateMaterial).not.toHaveBeenCalled();
 
     await flush();
 
@@ -160,6 +177,9 @@ describe('MaterialService preview pipeline', () => {
         material: expect.objectContaining({ previewStatus: 'ready' }),
       }),
       MATERIALS_DATA_TOPIC,
+    );
+    expect(translation.pretranslateMaterial).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'material-1', previewStatus: 'ready' }),
     );
   });
 
@@ -282,5 +302,46 @@ describe('MaterialService student access', () => {
     expect(blob.download).toHaveBeenCalledWith('http://blob/previews/x');
     expect(result.filename).toBe('3주차 강의.pdf');
     expect(result.contentType).toBe('application/pdf');
+  });
+
+  it('refuses slide translation while the preview is not ready', async () => {
+    const { service, translation } = makeService({
+      material: { id: 'm-1', previewStatus: 'pending', previewBlobUrl: null },
+    });
+    await expect(
+      service.translationForStudent(
+        'session-1',
+        'm-1',
+        { joinToken: 'jt', locale: 'en-US', page: 1 },
+        null,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(translation.getPage).not.toHaveBeenCalled();
+  });
+
+  it('returns the slide translation page for a visible material', async () => {
+    const material = {
+      id: 'm-1',
+      previewStatus: 'ready',
+      previewBlobUrl: 'http://blob/previews/x',
+    };
+    const { service, translation, studentAccess } = makeService({ material });
+    await service.translationForStudent(
+      'session-1',
+      'm-1',
+      { joinToken: 'jt', locale: 'vi-VN', page: 3 },
+      null,
+    );
+    expect(studentAccess.findSessionForStudent).toHaveBeenCalledWith(
+      'session-1',
+      'jt',
+      null,
+    );
+    expect(translation.getPage).toHaveBeenCalledWith(
+      material,
+      expect.objectContaining({ id: 'session-1' }),
+      'vi-VN',
+      3,
+    );
   });
 });
