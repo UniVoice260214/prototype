@@ -27,6 +27,12 @@
 | <img src="https://univoice260214.github.io/assets/img/ui-prof-setup.webp" width="260" alt="교수자 수업 준비"> | <img src="https://univoice260214.github.io/assets/img/ui-prof-live.webp" width="260" alt="교수자 수업 진행"> |
 | 과목과 번역 언어를 고르고 강의자료를 올립니다. | 휴대폰 마이크로 수업하며 인식된 원문을 확인합니다. |
 
+### 같은 과목의 여러 분반 운영
+
+교수자 화면에서 같은 과목을 선택하고 분반 이름을 입력해 **수업 개설**을 누릅니다. A반과 B반을 각각 개설한 뒤 각 강의실의 기기에서 **강의실 열기 (새 탭)**를 누르면 해당 분반에 마이크가 연결됩니다. 관리 화면에서는 각 수업의 입장 QR을 공유하거나 그 수업만 종료할 수 있습니다.
+
+같은 과목의 분반은 전공 설정, 과목 용어집, 번역용 검색 인덱스를 공유합니다. 학생의 입장 링크, 음성, 자막 기록과 출석은 세션 ID로 구분합니다. 분반 이름을 생략하거나 이름이 같으면 목록의 시작 시각과 수업 코드로 구분할 수 있습니다.
+
 ## 아키텍처
 
 ![UniVoice 아키텍처](https://univoice260214.github.io/assets/img/architecture.svg)
@@ -484,6 +490,22 @@ curl -X POST http://127.0.0.1:8000/retrieve \
 | POST | `/auth/login` | 관리자/교수 로그인 → JWT |
 | POST | `/auth/student/login` | 학생 로그인 → JWT |
 | POST | `/auth/student/signup` | 학생 가입 |
+| GET | `/auth/oauth/providers` | 켜져 있는 소셜 로그인 제공자 (Google, Naver) |
+| GET | `/auth/oauth/:provider/start?role=student\|professor` | 소셜 로그인 시작 (브라우저 이동). 학생은 첫 로그인 시 자동 가입 |
+| POST | `/auth/oauth/exchange` | 소셜 로그인 1회용 코드 → JWT |
+
+### 계정 (로그인 필요: `admin`, `professor`, `student`)
+
+| Method | Path | 설명 |
+|---|---|---|
+| GET | `/auth/me` | 내 계정 + 로그인 수단(비밀번호 여부, 연동된 소셜 계정) |
+| POST | `/auth/password` | 비밀번호 변경 (소셜 전용 계정은 처음 설정) |
+| POST | `/auth/oauth/:provider/link` | 소셜 계정 연결 시작 → 이동할 URL 반환 |
+| DELETE | `/auth/oauth/:provider` | 소셜 계정 연결 해제 |
+
+교수자 계정은 회원가입이 없고 관리자가 `POST /professors/account` 로 발급한다.
+화면: `/login`(로그인·학생 가입), `/account`(연동·비밀번호), `/admin`(관리자: 교수 계정 발급). 설정 방법은
+[docs/auth-social-login.md](docs/auth-social-login.md).
 
 ### 마스터 데이터
 
@@ -494,6 +516,7 @@ curl -X POST http://127.0.0.1:8000/retrieve \
 | 학과 | `POST/GET /departments`, `GET/PATCH/DELETE /departments/:departmentId` | `admin`, `professor` |
 | 과목 | `POST/GET /courses`, `GET/PATCH /courses/:courseId`, `DELETE`(admin) | `admin`, `professor` |
 | 교수 | `POST/GET /professors`, `GET/PATCH/DELETE /professors/:professorId` | `admin`, `professor` |
+| 교수 계정 발급 | `POST /professors/account` (User+교수 프로필 한 번에) | `admin` |
 | 학생 | `GET /students`, `GET/PATCH/DELETE /students/:studentId` | `admin` (+본인) |
 | 학생 본인 수업 | `GET /students/me/sessions` | `student` |
 | 용어집 | `POST/GET /glossary`, `GET/PATCH/DELETE /glossary/:glossaryId` | `admin`, `professor` |
@@ -576,7 +599,7 @@ curl -X POST http://127.0.0.1:8000/retrieve \
 | **School** | `name` |
 | **Department** | `name`, `schoolId`(FK) |
 | **Course** | `name`, `departmentId`(FK), `professorId`(FK), `major`(nullable: `ai`\|`hss`\|`bme`) |
-| **Session** | `courseId`(FK), `liveKitRoomName`(unique), `status`(`active`\|`ended`), `targetLocales`(`text[]`), `startedAt`, `endedAt` |
+| **Session** | `courseId`(FK), `sectionName`(선택, 최대 60자), `liveKitRoomName`(unique), `status`(`active`\|`ended`), `targetLocales`(`text[]`), `startedAt`, `endedAt` |
 | **SessionAttendance** | 세션별 학생 참여 기록 |
 | **Material** | `sessionId`(nullable, 사전 업로드 허용), `courseId`(FK), `blobUrl`, `originalFilename`, `sourceType`(`lecture`\|`major`), `week`, `indexingStatus`(`pending`\|`processing`\|`done`\|`failed`) |
 | **Glossary** | `courseId`(FK), `term`, `pronunciation`, `definition`, `translations`(jsonb: `{"zh-CN":"线粒体"}`) |
@@ -627,7 +650,7 @@ curl -X POST http://127.0.0.1:8000/retrieve \
 
 ### 수업 시작
 
-1. 교수가 `POST /sessions/start { courseId, targetLocales }` 호출
+1. 교수가 `POST /sessions/start { courseId, targetLocales, sectionName? }` 호출
 2. Core API:
    1. `Session` 레코드 생성 (`status=active`)
    2. LiveKit `RoomService.createRoom()`
@@ -635,7 +658,7 @@ curl -X POST http://127.0.0.1:8000/retrieve \
    4. **Pub/Sub publish** — `sessions.started`
    5. 교수용 LiveKit 토큰 반환
 3. AI Worker가 `sessions.started`를 수신 → Room 입장 → `worker:status=ready`
-4. 교수 화면이 워커 상태를 폴링해 "수업 시작 가능" 상태로 전환
+4. 교수자가 진행 중인 수업 목록에서 분반을 고르면 해당 세션의 토큰으로 강의실에 연결하고 워커 상태를 폴링
 
 ### 학생 입장 (QR)
 

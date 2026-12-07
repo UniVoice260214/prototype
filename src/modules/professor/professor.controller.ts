@@ -19,7 +19,11 @@ import {
 } from '@nestjs/swagger';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { ProfessorService } from './professor.service';
-import { CreateProfessorDto, UpdateProfessorDto } from './dto/professor.dto';
+import {
+  CreateProfessorAccountDto,
+  CreateProfessorDto,
+  UpdateProfessorDto,
+} from './dto/professor.dto';
 
 @ApiBearerAuth()
 @ApiTags('professors')
@@ -34,6 +38,16 @@ export class ProfessorController {
   })
   create(@Body() dto: CreateProfessorDto) {
     return this.service.create(dto);
+  }
+
+  @Roles('admin')
+  @Post('account')
+  @ApiOperation({
+    summary:
+      '교수자 계정 발급: 로그인 계정(User role=professor)과 교수 프로필을 한 번에 생성',
+  })
+  createWithAccount(@Body() dto: CreateProfessorAccountDto) {
+    return this.service.createWithAccount(dto);
   }
 
   @Roles('admin', 'professor')

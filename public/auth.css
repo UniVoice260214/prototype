@@ -1,0 +1,87 @@
+/* 로그인·회원가입·계정 설정 화면 (login.html, account.html) + 메인 화면 로그인 보조 영역.
+   토큰·기본 컴포넌트는 styles.css 의 것을 그대로 쓴다. */
+
+a.btn { text-decoration: none; }
+.auth-standalone { padding-bottom: calc(var(--sp-8) + env(safe-area-inset-bottom)); }
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+.auth-tabs button {
+  min-height: var(--touch-target);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-weight: 700;
+}
+.auth-tabs button.active {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-card { display: grid; gap: var(--sp-4); padding: var(--sp-6); }
+.auth-card h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -0.01em; }
+.auth-form { display: grid; gap: var(--sp-4); }
+.auth-muted { margin: 0; color: var(--color-text-secondary); font-size: var(--fs-sm); }
+
+.auth-alert {
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  color: var(--color-text-tertiary);
+  font-size: var(--fs-xs);
+}
+.auth-divider::before,
+.auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--color-border); }
+
+.social-block, .social-list, .auth-extra { display: grid; gap: var(--sp-3); }
+.auth-extra { margin-top: var(--sp-3); }
+.auth-extra-note { white-space: normal; text-align: center; font-size: var(--fs-xs); font-weight: 500; }
+
+/* 제공자 브랜드 가이드: Google 은 흰 바탕 + 컬러 로고, 네이버는 #03C75A 바탕 + 흰 N. */
+.btn-social { gap: var(--sp-3); min-height: 48px; border: 1px solid var(--color-border-strong); font-weight: 600; }
+.btn-social-google { background: #fff; color: #1f1f1f; }
+.btn-social-google:not(:disabled):hover { background: #f8f9fa; }
+.btn-social-naver { background: #03c75a; border-color: #03c75a; color: #fff; }
+.btn-social-naver:not(:disabled):hover { background: #02b351; }
+.btn-social-icon { display: inline-flex; width: 18px; height: 18px; flex: none; }
+.btn-social-icon svg { width: 100%; height: 100%; }
+
+.linked-list { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.linked-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.linked-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 9px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: #fff;
+}
+.linked-icon-naver { background: #03c75a; border-color: #03c75a; }
+.linked-body { display: grid; flex: 1; min-width: 0; }
+.linked-body small { overflow: hidden; color: var(--color-text-secondary); text-overflow: ellipsis; white-space: nowrap; }

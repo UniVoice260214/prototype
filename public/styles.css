@@ -347,6 +347,12 @@ legend { margin-bottom: var(--sp-2); }
 
 /* ── 수업 준비 ────────────────────────────────────────────── */
 .setup-card { display: grid; gap: var(--sp-4); padding: var(--sp-5); }
+.active-session-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.active-session-list li { display: grid; gap: var(--sp-1); overflow-wrap: anywhere; }
+.active-session-list li + li { padding-top: var(--sp-3); border-top: 1px solid var(--color-border); }
+.class-meta { color: var(--color-text-secondary); font-size: var(--fs-xs); }
+.class-actions { display: flex; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-2); }
+.class-enter, .live-actions a { text-decoration: none; }
 .locale-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--sp-2); }
 .locale-option { position: relative; display: block; }
 .locale-option input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
@@ -670,7 +676,7 @@ legend { margin-bottom: var(--sp-2); }
   #professor-login .login-card { width: min(100%, 420px); }
   #professor-login .auth-copy { margin-top: 12vh; }
 
-  /* 수업 준비: 왼쪽 과목·언어·시작, 오른쪽 강의 자료 */
+  /* 수업 관리: 위쪽 진행 중인 수업(전체 폭), 아래 왼쪽 과목·언어·개설, 오른쪽 강의 자료 */
   #professor-setup:not(.hidden) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -679,10 +685,10 @@ legend { margin-bottom: var(--sp-2); }
     column-gap: var(--sp-6);
   }
   #professor-setup > .app-bar { grid-column: 1 / -1; }
-  #professor-setup > .setup-card:not(.materials-card) { grid-column: 1; grid-row: 2; }
-  #professor-setup > .materials-card { grid-column: 2; grid-row: 2 / span 3; align-self: start; }
-  #professor-setup > #start-session { grid-column: 1; grid-row: 3; }
-  #professor-setup > #recover-session { grid-column: 1; grid-row: 4; }
+  #professor-setup > .setup-card:has(#active-session-list) { grid-column: 1 / -1; grid-row: 2; }
+  #professor-setup > .setup-card:has(#course-select) { grid-column: 1; grid-row: 3; }
+  #professor-setup > .materials-card { grid-column: 2; grid-row: 3 / span 2; align-self: start; }
+  #professor-setup > #start-session { grid-column: 1; grid-row: 4; }
 
   /* 수업 중: 가운데 실시간 원문 자막을 크게, 오른쪽에 조작·자료 */
   #professor-live:not(.hidden) {

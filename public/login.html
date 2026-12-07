@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <title>UniVoice 로그인</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/auth.css" />
+  </head>
+  <body>
+    <main class="phone-page auth-page auth-standalone">
+      <header class="app-bar">
+        <img src="/logo.svg" alt="UniVoice" class="app-bar-logo" />
+        <div class="app-bar-title">
+          <h1>UniVoice</h1>
+          <p class="app-bar-sub" id="brand-sub"></p>
+        </div>
+      </header>
+
+      <div class="auth-tabs" role="tablist" aria-label="로그인 유형">
+        <button id="tab-student" type="button" role="tab" data-role="student"></button>
+        <button id="tab-professor" type="button" role="tab" data-role="professor"></button>
+      </div>
+
+      <div id="auth-alert" class="auth-alert hidden" role="alert"></div>
+
+      <section id="oauth-finishing" class="card auth-card hidden" aria-live="polite">
+        <p class="auth-muted" id="oauth-finishing-text"></p>
+      </section>
+
+      <section id="login-view" class="card auth-card">
+        <h2 id="login-title"></h2>
+        <form id="login-form" class="auth-form">
+          <label><span data-t="field.email"></span><input id="login-email" type="email" autocomplete="username" maxlength="255" required /></label>
+          <label><span data-t="field.password"></span><input id="login-password" type="password" autocomplete="current-password" minlength="8" maxlength="72" required /></label>
+          <button class="btn btn-primary btn-lg btn-block" type="submit" data-t="login.submit"></button>
+        </form>
+        <div class="social-block hidden" data-social-block>
+          <div class="auth-divider"><span data-t="or"></span></div>
+          <div class="social-list" data-social-list></div>
+        </div>
+        <p id="professor-note" class="auth-muted hidden" data-t="login.professorNote"></p>
+        <button id="to-signup" class="btn btn-ghost btn-block hidden" type="button" data-t="login.toSignup"></button>
+      </section>
+
+      <section id="signup-view" class="card auth-card hidden">
+        <h2 data-t="signup.title"></h2>
+        <p class="auth-muted" data-t="signup.desc"></p>
+        <form id="signup-form" class="auth-form">
+          <label><span data-t="signup.name"></span><input id="signup-name" type="text" autocomplete="name" maxlength="100" required /></label>
+          <label><span data-t="field.email"></span><input id="signup-email" type="email" autocomplete="email" maxlength="255" required /></label>
+          <label><span data-t="field.password"></span><input id="signup-password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required data-t-placeholder="field.passwordHint" /></label>
+          <label><span data-t="signup.passwordConfirm"></span><input id="signup-password2" type="password" autocomplete="new-password" minlength="8" maxlength="72" required /></label>
+          <label><span data-t="signup.locale"></span><select id="signup-locale"></select></label>
+          <button class="btn btn-primary btn-lg btn-block" type="submit" data-t="signup.submit"></button>
+        </form>
+        <div class="social-block hidden" data-social-block>
+          <div class="auth-divider"><span data-t="or"></span></div>
+          <div class="social-list" data-social-list></div>
+          <p class="auth-muted" data-t="social.signupHint"></p>
+        </div>
+        <button id="to-login" class="btn btn-ghost btn-block" type="button" data-t="signup.toLogin"></button>
+      </section>
+
+      <a id="back-link" class="btn btn-ghost btn-block" href="/student" data-t="back"></a>
+    </main>
+
+    <div id="toast" class="toast" role="status"></div>
+    <script src="/auth-common.js"></script>
+    <script src="/login.js"></script>
+  </body>
+</html>

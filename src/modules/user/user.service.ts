@@ -8,8 +8,11 @@ import * as bcrypt from 'bcrypt';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
-
-const BCRYPT_ROUNDS = 10;
+import {
+  BCRYPT_ROUNDS,
+  isUniqueViolation,
+  normalizeEmail,
+} from '../../common/util/credentials';
 
 @Injectable()
 export class UserService {
@@ -18,18 +21,29 @@ export class UserService {
   ) {}
 
   async create(dto: CreateUserDto): Promise<User> {
-    const exists = await this.users.findOne({ where: { email: dto.email } });
+    const email = normalizeEmail(dto.email);
+    const exists = await this.users
+      .createQueryBuilder('user')
+      .where('LOWER(user.email) = :email', { email })
+      .getOne();
     if (exists) throw new ConflictException('Email already registered');
 
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
-    return this.users.save(
-      this.users.create({
-        email: dto.email,
-        passwordHash,
-        name: dto.name,
-        role: dto.role,
-      }),
-    );
+    try {
+      return await this.users.save(
+        this.users.create({
+          email,
+          passwordHash,
+          name: dto.name,
+          role: dto.role,
+        }),
+      );
+    } catch (err) {
+      if (isUniqueViolation(err)) {
+        throw new ConflictException('Email already registered');
+      }
+      throw err;
+    }
   }
 
   findAll(): Promise<User[]> {

@@ -67,6 +67,12 @@ services:
       CORS_ORIGINS: https://${STAGING_DOMAIN}
       TRUST_PROXY: "true"
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      # 소셜 로그인. client id/secret 이 비어 있으면 그 제공자는 꺼진다.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      NAVER_CLIENT_ID: ${NAVER_CLIENT_ID:-}
+      NAVER_CLIENT_SECRET: ${NAVER_CLIENT_SECRET:-}
+      OAUTH_REDIRECT_BASE_URL: https://${STAGING_DOMAIN}
     command: ["npm", "run", "migration:run:prod"]
     depends_on:
       postgres:

@@ -116,6 +116,75 @@ export class EnvVars {
   @IsOptional()
   @IsString()
   SWAGGER_ENABLED?: string;
+
+  /**
+   * 소셜 로그인. 제공자별로 client id/secret 이 둘 다 있을 때만 켜진다.
+   * 제공자 콘솔에 `{OAUTH_REDIRECT_BASE_URL}/auth/oauth/{google|naver}/callback` 을 등록한다.
+   */
+  @IsOptional()
+  @IsString()
+  GOOGLE_CLIENT_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  GOOGLE_CLIENT_SECRET?: string;
+
+  @IsOptional()
+  @IsString()
+  NAVER_CLIENT_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  NAVER_CLIENT_SECRET?: string;
+
+  /** redirect URI 의 origin (예: https://staging.univoice.example.com). 미설정 시 요청 Host 로 만든다. */
+  @IsOptional()
+  @IsString()
+  OAUTH_REDIRECT_BASE_URL?: string;
+}
+
+const OAUTH_ENV_PREFIXES = ['GOOGLE', 'NAVER'] as const;
+
+function validateOAuthEnv(validated: EnvVars): void {
+  const env = validated as unknown as Record<string, string | undefined>;
+  let anyEnabled = false;
+  for (const prefix of OAUTH_ENV_PREFIXES) {
+    const id = env[`${prefix}_CLIENT_ID`]?.trim();
+    const secret = env[`${prefix}_CLIENT_SECRET`]?.trim();
+    if (Boolean(id) !== Boolean(secret)) {
+      throw new Error(
+        `${prefix}_CLIENT_ID and ${prefix}_CLIENT_SECRET must be set together`,
+      );
+    }
+    if (id) anyEnabled = true;
+  }
+
+  const base = validated.OAUTH_REDIRECT_BASE_URL?.trim();
+  if (base) {
+    let url: URL;
+    try {
+      url = new URL(base);
+    } catch {
+      throw new Error('OAUTH_REDIRECT_BASE_URL must be an absolute URL');
+    }
+    if (url.pathname !== '/' || url.search || url.hash) {
+      throw new Error(
+        'OAUTH_REDIRECT_BASE_URL must be an origin only (no path), e.g. https://example.com',
+      );
+    }
+    if (
+      validated.NODE_ENV === NodeEnv.Production &&
+      url.protocol !== 'https:'
+    ) {
+      throw new Error(
+        'OAUTH_REDIRECT_BASE_URL must use https:// in production',
+      );
+    }
+  } else if (anyEnabled && validated.NODE_ENV === NodeEnv.Production) {
+    throw new Error(
+      'OAUTH_REDIRECT_BASE_URL is required in production when a social login provider is configured',
+    );
+  }
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvVars {
@@ -175,5 +244,6 @@ export function validateEnv(config: Record<string, unknown>): EnvVars {
       'AZURE_BLOB_PUBLIC_BASE_URL is required when AZURE_BLOB_PUBLIC_ACCESS=true',
     );
   }
+  validateOAuthEnv(validated);
   return validated;
 }

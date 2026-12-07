@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <title>UniVoice 계정 설정</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/auth.css" />
+  </head>
+  <body>
+    <main class="phone-page auth-standalone">
+      <header class="app-bar">
+        <a id="back-link" class="icon-btn" href="/student" aria-label="돌아가기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        </a>
+        <div class="app-bar-title">
+          <h1 data-t="account.title"></h1>
+          <p class="app-bar-sub" id="account-email"></p>
+        </div>
+        <span id="account-role" class="status-badge is-info"></span>
+      </header>
+
+      <div id="auth-alert" class="auth-alert hidden" role="alert"></div>
+
+      <section id="profile-card" class="card auth-card hidden">
+        <h2 data-t="account.profile"></h2>
+        <form id="profile-form" class="auth-form">
+          <label><span data-t="signup.name"></span><input id="profile-name" type="text" autocomplete="name" maxlength="100" required /></label>
+          <label><span data-t="signup.locale"></span><select id="profile-locale"></select></label>
+          <button class="btn btn-secondary btn-block" type="submit" data-t="account.saveProfile"></button>
+        </form>
+      </section>
+
+      <section class="card auth-card">
+        <h2 data-t="account.linked"></h2>
+        <p class="auth-muted" data-t="account.linkedDesc"></p>
+        <ul id="linked-list" class="linked-list"></ul>
+      </section>
+
+      <section class="card auth-card">
+        <h2 data-t="account.password"></h2>
+        <p id="password-none" class="auth-muted hidden" data-t="account.passwordNone"></p>
+        <form id="password-form" class="auth-form">
+          <label id="current-password-field"><span data-t="account.currentPassword"></span><input id="current-password" type="password" autocomplete="current-password" maxlength="72" /></label>
+          <label><span data-t="account.newPassword"></span><input id="new-password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required data-t-placeholder="field.passwordHint" /></label>
+          <label><span data-t="account.newPasswordConfirm"></span><input id="new-password2" type="password" autocomplete="new-password" minlength="8" maxlength="72" required /></label>
+          <button id="password-submit" class="btn btn-secondary btn-block" type="submit"></button>
+        </form>
+      </section>
+
+      <a id="admin-link" class="btn btn-secondary btn-block hidden" href="/admin">관리자 페이지</a>
+      <button id="logout" class="btn btn-ghost btn-block" type="button" data-t="account.logout"></button>
+    </main>
+
+    <div id="toast" class="toast" role="status"></div>
+    <script src="/auth-common.js"></script>
+    <script src="/account.js"></script>
+  </body>
+</html>
