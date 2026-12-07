@@ -2,15 +2,19 @@
 (() => {
   "use strict";
 
+  // 표시 순서: 영어를 맨 앞에, 나머지는 영어 이름의 알파벳 순
+  // (Chinese Simplified, Chinese Traditional, Japanese, Mongolian, Ukrainian, Vietnamese).
   const LOCALES = [
-    { code: "zh-CN", name: "중국어", native: "中文", flag: "中" },
-    { code: "zh-TW", name: "대만 중국어", native: "繁體中文", flag: "台" },
-    { code: "vi-VN", name: "베트남어", native: "Tiếng Việt", flag: "Vi" },
-    { code: "mn-MN", name: "몽골어", native: "Монгол", flag: "Мн" },
     { code: "en-US", name: "영어", native: "English", flag: "En" },
+    { code: "zh-CN", name: "중국어(간체)", native: "简体中文", flag: "简" },
+    { code: "zh-TW", name: "중국어(번체)", native: "繁體中文", flag: "繁" },
     { code: "ja-JP", name: "일본어", native: "日本語", flag: "日" },
+    { code: "mn-MN", name: "몽골어", native: "Монгол", flag: "Мн" },
     { code: "uk-UA", name: "우크라이나어", native: "Українська", flag: "Uk" },
+    { code: "vi-VN", name: "베트남어", native: "Tiếng Việt", flag: "Vi" },
   ];
+  // 교수 수업 준비 화면에서 기본으로 체크해 두는 언어 (순서와 무관하게 유지).
+  const DEFAULT_PROFESSOR_LOCALES = ["zh-CN", "zh-TW", "vi-VN"];
   const ACTIVE_SESSION_KEY = "univoice.activeSession";
 
   // UI strings for the student screens, keyed by interface language. Korean
@@ -395,6 +399,160 @@
     },
   };
 
+  // 입장 화면 개편·오류 안내·자막 기록 다이얼로그용 문구. 위 사전에 덮어쓴다.
+  const STUDENT_I18N_EXTRA = {
+    "en-US": {
+      "join.chooseLocale": "Choose the language you want to follow the class in",
+      "today.emptyHint": "Scan the QR code on the professor's screen, or paste the join link you received.",
+      "today.invalid": "This join link isn't valid.", "today.invalidHint": "Scan the QR code again or paste the link again.",
+      "today.ready": "Live translated class · choose a language and join",
+      "token.manualSummary": "Enter join link", "token.manualLabel": "Join link",
+      "token.manualPlaceholder": "Paste the join link shared by your professor.",
+      "token.manualHint": "Don't share your join link with others.",
+      "err.linkExpired": "This join link has expired or isn't valid. Please scan the QR code again.",
+      "err.sessionNotFound": "We couldn't find this class. Ask your professor for a new QR code.",
+      "err.joinFailed": "Couldn't connect to the classroom. Check your internet connection and try again.",
+      "slide.listFailed": "Couldn't load the lecture materials.", "slide.converting": "Preparing", "slide.noPreview": "Can't display",
+      "slide.convertingTitle": "Preparing the material", "slide.convertingHint": "It will appear automatically when ready.",
+      "slide.noPreviewTitle": "This material can't be displayed", "slide.noPreviewHint": "Ask your professor to upload it again as a PDF.",
+      "slide.loadFailed": "Couldn't load the material", "slide.loadFailedHint": "Try again in a moment or choose another material.",
+      "slide.newMaterial": "New material", "slide.materialReady": "Material ready", "slide.week": "Week {n}",
+      "history.title": "Caption history", "history.caption": "Choose a class to see all of its captions.",
+      "history.loading": "Loading captions…", "history.session": "Class", "history.active": "In progress",
+      "history.current": "Current class", "history.loadFailed": "Couldn't load caption history. Please try again later.",
+      "history.empty": "No saved captions yet.", "common.close": "Close", "live.language": "Language",
+    },
+    "ja-JP": {
+      "join.chooseLocale": "授業を受ける言語を選んでください",
+      "today.emptyHint": "教授の画面のQRコードをスキャンするか、受け取った入室リンクを貼り付けてください。",
+      "today.invalid": "入室リンクが正しくありません。", "today.invalidHint": "QRコードをもう一度スキャンするか、リンクを貼り直してください。",
+      "today.ready": "リアルタイム翻訳授業・言語を選んで入室",
+      "token.manualSummary": "入室リンクを入力", "token.manualLabel": "入室リンク",
+      "token.manualPlaceholder": "教授が共有した入室リンクを貼り付けてください。",
+      "token.manualHint": "入室リンクは他の人と共有しないでください。",
+      "err.linkExpired": "入室リンクの有効期限が切れているか、正しくありません。QRコードをもう一度スキャンしてください。",
+      "err.sessionNotFound": "授業が見つかりません。教授に新しいQRコードを依頼してください。",
+      "err.joinFailed": "教室に接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
+      "slide.listFailed": "講義資料を読み込めませんでした。", "slide.converting": "準備中", "slide.noPreview": "表示不可",
+      "slide.convertingTitle": "資料を準備しています", "slide.convertingHint": "準備ができると自動的に表示されます。",
+      "slide.noPreviewTitle": "この資料は表示できません", "slide.noPreviewHint": "教授にPDFで再アップロードを依頼してください。",
+      "slide.loadFailed": "資料を読み込めませんでした", "slide.loadFailedHint": "しばらくしてから再度お試しいただくか、別の資料を選んでください。",
+      "slide.newMaterial": "新しい資料", "slide.materialReady": "資料の準備完了", "slide.week": "第{n}週",
+      "history.title": "字幕履歴", "history.caption": "授業を選ぶと、その授業の字幕をすべて表示します。",
+      "history.loading": "字幕を読み込み中…", "history.session": "授業", "history.active": "進行中",
+      "history.current": "現在の授業", "history.loadFailed": "字幕履歴を読み込めませんでした。しばらくしてから再度お試しください。",
+      "history.empty": "保存された字幕はまだありません。", "common.close": "閉じる", "live.language": "言語",
+    },
+    "zh-CN": {
+      "join.chooseLocale": "请选择听课语言",
+      "today.emptyHint": "请扫描教授屏幕上的二维码，或粘贴收到的入场链接。",
+      "today.invalid": "入场链接无效。", "today.invalidHint": "请重新扫描二维码或重新粘贴链接。",
+      "today.ready": "实时翻译课堂 · 选择语言后进入",
+      "token.manualSummary": "输入入场链接", "token.manualLabel": "入场链接",
+      "token.manualPlaceholder": "请粘贴教授分享的入场链接。",
+      "token.manualHint": "请勿与他人分享入场链接。",
+      "err.linkExpired": "入场链接已过期或无效。请重新扫描二维码。",
+      "err.sessionNotFound": "找不到该课程。请向教授索取新的二维码。",
+      "err.joinFailed": "无法连接到课堂。请检查网络连接后重试。",
+      "slide.listFailed": "无法加载课件。", "slide.converting": "准备中", "slide.noPreview": "无法显示",
+      "slide.convertingTitle": "正在准备课件", "slide.convertingHint": "准备完成后将自动显示。",
+      "slide.noPreviewTitle": "此课件无法显示", "slide.noPreviewHint": "请教授以 PDF 格式重新上传。",
+      "slide.loadFailed": "无法加载课件", "slide.loadFailedHint": "请稍后重试或选择其他课件。",
+      "slide.newMaterial": "新课件", "slide.materialReady": "课件已准备好", "slide.week": "第{n}周",
+      "history.title": "字幕记录", "history.caption": "选择课程即可查看该课程的全部字幕。",
+      "history.loading": "正在加载字幕…", "history.session": "课程", "history.active": "进行中",
+      "history.current": "当前课程", "history.loadFailed": "无法加载字幕记录。请稍后重试。",
+      "history.empty": "暂无保存的字幕。", "common.close": "关闭", "live.language": "语言",
+    },
+    "zh-TW": {
+      "join.chooseLocale": "請選擇聽課語言",
+      "today.emptyHint": "請掃描教授螢幕上的 QR code，或貼上收到的入場連結。",
+      "today.invalid": "入場連結無效。", "today.invalidHint": "請重新掃描 QR code 或重新貼上連結。",
+      "today.ready": "即時翻譯課堂 · 選擇語言後進入",
+      "token.manualSummary": "輸入入場連結", "token.manualLabel": "入場連結",
+      "token.manualPlaceholder": "請貼上教授分享的入場連結。",
+      "token.manualHint": "請勿與他人分享入場連結。",
+      "err.linkExpired": "入場連結已過期或無效。請重新掃描 QR code。",
+      "err.sessionNotFound": "找不到這堂課。請向教授索取新的 QR code。",
+      "err.joinFailed": "無法連線到課堂。請檢查網路連線後再試一次。",
+      "slide.listFailed": "無法載入講義。", "slide.converting": "準備中", "slide.noPreview": "無法顯示",
+      "slide.convertingTitle": "正在準備講義", "slide.convertingHint": "準備完成後會自動顯示。",
+      "slide.noPreviewTitle": "這份講義無法顯示", "slide.noPreviewHint": "請教授以 PDF 格式重新上傳。",
+      "slide.loadFailed": "無法載入講義", "slide.loadFailedHint": "請稍後再試或選擇其他講義。",
+      "slide.newMaterial": "新講義", "slide.materialReady": "講義已準備好", "slide.week": "第{n}週",
+      "history.title": "字幕紀錄", "history.caption": "選擇課程即可查看該課程的全部字幕。",
+      "history.loading": "正在載入字幕…", "history.session": "課程", "history.active": "進行中",
+      "history.current": "目前課程", "history.loadFailed": "無法載入字幕紀錄。請稍後再試。",
+      "history.empty": "尚無儲存的字幕。", "common.close": "關閉", "live.language": "語言",
+    },
+    "vi-VN": {
+      "join.chooseLocale": "Chọn ngôn ngữ bạn muốn theo dõi bài giảng",
+      "today.emptyHint": "Quét mã QR trên màn hình của giáo sư, hoặc dán liên kết vào lớp bạn nhận được.",
+      "today.invalid": "Liên kết vào lớp không hợp lệ.", "today.invalidHint": "Hãy quét lại mã QR hoặc dán lại liên kết.",
+      "today.ready": "Lớp học dịch trực tiếp · chọn ngôn ngữ rồi vào lớp",
+      "token.manualSummary": "Nhập liên kết vào lớp", "token.manualLabel": "Liên kết vào lớp",
+      "token.manualPlaceholder": "Dán liên kết vào lớp mà giáo sư đã chia sẻ.",
+      "token.manualHint": "Không chia sẻ liên kết vào lớp với người khác.",
+      "err.linkExpired": "Liên kết vào lớp đã hết hạn hoặc không hợp lệ. Hãy quét lại mã QR.",
+      "err.sessionNotFound": "Không tìm thấy lớp học. Hãy xin giáo sư mã QR mới.",
+      "err.joinFailed": "Không thể kết nối vào lớp học. Hãy kiểm tra kết nối mạng rồi thử lại.",
+      "slide.listFailed": "Không thể tải tài liệu bài giảng.", "slide.converting": "Đang chuẩn bị", "slide.noPreview": "Không thể hiển thị",
+      "slide.convertingTitle": "Đang chuẩn bị tài liệu", "slide.convertingHint": "Tài liệu sẽ tự động hiển thị khi sẵn sàng.",
+      "slide.noPreviewTitle": "Không thể hiển thị tài liệu này", "slide.noPreviewHint": "Hãy nhờ giáo sư tải lại tài liệu dưới dạng PDF.",
+      "slide.loadFailed": "Không thể tải tài liệu", "slide.loadFailedHint": "Hãy thử lại sau giây lát hoặc chọn tài liệu khác.",
+      "slide.newMaterial": "Tài liệu mới", "slide.materialReady": "Tài liệu đã sẵn sàng", "slide.week": "Tuần {n}",
+      "history.title": "Lịch sử phụ đề", "history.caption": "Chọn một lớp học để xem toàn bộ phụ đề của lớp đó.",
+      "history.loading": "Đang tải phụ đề…", "history.session": "Lớp học", "history.active": "Đang diễn ra",
+      "history.current": "Lớp hiện tại", "history.loadFailed": "Không thể tải lịch sử phụ đề. Vui lòng thử lại sau.",
+      "history.empty": "Chưa có phụ đề nào được lưu.", "common.close": "Đóng", "live.language": "Ngôn ngữ",
+    },
+    "mn-MN": {
+      "join.chooseLocale": "Хичээлийг үзэх хэлээ сонгоно уу",
+      "today.emptyHint": "Профессорын дэлгэц дээрх QR кодыг уншуулах эсвэл хүлээн авсан нэвтрэх холбоосоо буулгана уу.",
+      "today.invalid": "Нэвтрэх холбоос буруу байна.", "today.invalidHint": "QR кодыг дахин уншуулах эсвэл холбоосоо дахин буулгана уу.",
+      "today.ready": "Бодит цагийн орчуулгатай хичээл · хэлээ сонгоод нэвтэрнэ үү",
+      "token.manualSummary": "Нэвтрэх холбоос оруулах", "token.manualLabel": "Нэвтрэх холбоос",
+      "token.manualPlaceholder": "Профессорын хуваалцсан нэвтрэх холбоосыг буулгана уу.",
+      "token.manualHint": "Нэвтрэх холбоосоо бусадтай бүү хуваалцаарай.",
+      "err.linkExpired": "Нэвтрэх холбоосын хугацаа дууссан эсвэл буруу байна. QR кодыг дахин уншуулна уу.",
+      "err.sessionNotFound": "Хичээл олдсонгүй. Профессороос шинэ QR код хүсээрэй.",
+      "err.joinFailed": "Ангид холбогдож чадсангүй. Интернэт холболтоо шалгаад дахин оролдоно уу.",
+      "slide.listFailed": "Хичээлийн материалыг ачаалж чадсангүй.", "slide.converting": "Бэлтгэж байна", "slide.noPreview": "Харуулах боломжгүй",
+      "slide.convertingTitle": "Материалыг бэлтгэж байна", "slide.convertingHint": "Бэлэн болмогц автоматаар харагдана.",
+      "slide.noPreviewTitle": "Энэ материалыг харуулах боломжгүй", "slide.noPreviewHint": "Профессороос PDF хэлбэрээр дахин оруулахыг хүсээрэй.",
+      "slide.loadFailed": "Материалыг ачаалж чадсангүй", "slide.loadFailedHint": "Түр хүлээгээд дахин оролдох эсвэл өөр материал сонгоно уу.",
+      "slide.newMaterial": "Шинэ материал", "slide.materialReady": "Материал бэлэн боллоо", "slide.week": "{n}-р долоо хоног",
+      "history.title": "Хадмалын түүх", "history.caption": "Хичээл сонговол тухайн хичээлийн бүх хадмалыг харна.",
+      "history.loading": "Хадмалыг ачаалж байна…", "history.session": "Хичээл", "history.active": "Үргэлжилж байна",
+      "history.current": "Одоогийн хичээл", "history.loadFailed": "Хадмалын түүхийг ачаалж чадсангүй. Дараа дахин оролдоно уу.",
+      "history.empty": "Хадгалсан хадмал алга.", "common.close": "Хаах", "live.language": "Хэл",
+    },
+    "uk-UA": {
+      "join.chooseLocale": "Оберіть мову, якою хочете слухати заняття",
+      "today.emptyHint": "Відскануйте QR-код на екрані викладача або вставте отримане посилання для входу.",
+      "today.invalid": "Посилання для входу недійсне.", "today.invalidHint": "Відскануйте QR-код ще раз або вставте посилання знову.",
+      "today.ready": "Заняття з перекладом наживо · оберіть мову та увійдіть",
+      "token.manualSummary": "Ввести посилання для входу", "token.manualLabel": "Посилання для входу",
+      "token.manualPlaceholder": "Вставте посилання для входу, яке надіслав викладач.",
+      "token.manualHint": "Не діліться посиланням для входу з іншими.",
+      "err.linkExpired": "Термін дії посилання минув або воно недійсне. Відскануйте QR-код ще раз.",
+      "err.sessionNotFound": "Заняття не знайдено. Попросіть викладача про новий QR-код.",
+      "err.joinFailed": "Не вдалося підключитися до аудиторії. Перевірте інтернет-з'єднання та спробуйте ще раз.",
+      "slide.listFailed": "Не вдалося завантажити матеріали лекції.", "slide.converting": "Підготовка", "slide.noPreview": "Неможливо показати",
+      "slide.convertingTitle": "Готуємо матеріал", "slide.convertingHint": "Він з'явиться автоматично, коли буде готовий.",
+      "slide.noPreviewTitle": "Цей матеріал неможливо показати", "slide.noPreviewHint": "Попросіть викладача завантажити його ще раз у форматі PDF.",
+      "slide.loadFailed": "Не вдалося завантажити матеріал", "slide.loadFailedHint": "Спробуйте ще раз трохи згодом або оберіть інший матеріал.",
+      "slide.newMaterial": "Новий матеріал", "slide.materialReady": "Матеріал готовий", "slide.week": "Тиждень {n}",
+      "history.title": "Історія субтитрів", "history.caption": "Оберіть заняття, щоб переглянути всі його субтитри.",
+      "history.loading": "Завантаження субтитрів…", "history.session": "Заняття", "history.active": "Триває",
+      "history.current": "Поточне заняття", "history.loadFailed": "Не вдалося завантажити історію субтитрів. Спробуйте пізніше.",
+      "history.empty": "Збережених субтитрів поки немає.", "common.close": "Закрити", "live.language": "Мова",
+    },
+  };
+  Object.entries(STUDENT_I18N_EXTRA).forEach(([code, entries]) => {
+    STUDENT_I18N[code] = { ...(STUDENT_I18N[code] || {}), ...entries };
+  });
+
   const state = {
     mode: "professor",
     accessToken: sessionStorage.getItem("univoice.accessToken") || "",
@@ -494,24 +652,29 @@
 
   // 과목명·오류 상태가 섞인 문구라 data-i18n 텍스트 교체로는 표현할 수 없어
   // 직접 다시 그린다.
+  // 입장 카드: 수업명(굵게)과 상태 안내(작게)를 두 줄로 나눠 잘리지 않게 한다.
+  // 입장할 수 없는 상태면 입장 버튼을 막고 링크 직접 입력 칸을 펼친다.
   function refreshJoinedSessionLabel() {
     const label = $("joined-session-label");
-    if (!getActiveJoinToken()) {
-      label.textContent = t("today.empty", "QR을 스캔해 강의에 입장하세요.");
-      return;
-    }
-    if (state.joinTokenInvalid) {
-      label.textContent = t("today.invalid", "입장 정보가 올바르지 않습니다.");
-      return;
-    }
+    const meta = $("joined-session-meta");
     const info = state.sessionPublicInfo;
-    if (info?.status === "ended") {
-      label.textContent = t("today.ended", "이 강의는 이미 종료되었습니다.");
-    } else if (info?.courseName) {
-      label.textContent = `${sessionTitle(info)} · ${t("today.connected", "QR로 연결된 오늘의 실시간 강의")}`;
+    let canJoin = false;
+    if (!state.autoJoinToken) {
+      label.textContent = t("today.empty", "QR을 스캔해 강의에 입장하세요.");
+      meta.textContent = t("today.emptyHint", "교수님 화면의 QR을 스캔하거나, 받은 입장 링크를 붙여 넣으세요.");
+    } else if (state.joinTokenInvalid) {
+      label.textContent = t("today.invalid", "입장 링크가 올바르지 않습니다.");
+      meta.textContent = t("today.invalidHint", "QR을 다시 스캔하거나 링크를 다시 붙여 넣으세요.");
+    } else if (info?.status === "ended") {
+      label.textContent = info.courseName ? sessionTitle(info) : t("today.title", "오늘의 강의");
+      meta.textContent = t("today.ended", "이 강의는 이미 종료되었습니다.");
     } else {
-      label.textContent = t("today.connected", "• QR로 연결된 오늘의 실시간 강의");
+      canJoin = true;
+      label.textContent = info?.courseName || t("today.title", "오늘의 강의");
+      meta.textContent = t("today.ready", "실시간 번역 수업 · 언어를 고르고 입장하세요");
     }
+    $("join-session").disabled = !canJoin;
+    $("token-manual").open = !canJoin;
   }
 
   function setUiLocale(code) {
@@ -652,13 +815,14 @@
 
   // Combined "영어(English)" style label used everywhere a locale is shown.
   function localeLabel(locale) {
-    return `${locale.name}(${locale.native})`;
+    // "중국어(간체)" 처럼 이름에 이미 괄호가 있으면 괄호를 겹치지 않는다.
+    return locale.name.endsWith(")") ? `${locale.name} ${locale.native}` : `${locale.name}(${locale.native})`;
   }
 
   function renderProfessorLocales() {
-    $("professor-locales").innerHTML = LOCALES.map((locale, index) => `
+    $("professor-locales").innerHTML = LOCALES.map((locale) => `
       <label class="locale-option">
-        <input type="checkbox" value="${locale.code}" ${index < 3 ? "checked" : ""}>
+        <input type="checkbox" value="${locale.code}" ${DEFAULT_PROFESSOR_LOCALES.includes(locale.code) ? "checked" : ""}>
         <span>${localeLabel(locale)}</span>
       </label>
     `).join("");
@@ -671,21 +835,27 @@
     if (!allowed.some((locale) => locale.code === state.selectedStudentLocale)) {
       state.selectedStudentLocale = allowed[0]?.code || state.selectedStudentLocale;
     }
+    // 학생 화면은 언어 이름을 그 언어로만 보여준다 (한국어 이름 "베트남어" 는 학생이 못 읽는다).
     $("student-locales").innerHTML = allowed.map((locale) => `
       <label class="locale-option">
         <input type="radio" name="student-locale" value="${locale.code}" ${locale.code === state.selectedStudentLocale ? "checked" : ""}>
-        <span><b>${locale.flag}</b><span>${localeLabel(locale)}</span></span>
+        <span><b>${locale.flag}</b><span>${locale.native}</span></span>
       </label>
     `).join("");
     document.querySelectorAll('input[name="student-locale"]').forEach((input) => {
       input.addEventListener("change", () => {
-        const locale = LOCALES.find((item) => item.code === input.value);
         state.selectedStudentLocale = input.value;
-        $("selected-language").textContent = `${locale.name} · ${locale.native}`;
-        setUiLocale(locale.code);
+        updateSelectedLanguage();
+        setUiLocale(input.value);
         savePreferredLocale(input.value);
       });
     });
+    updateSelectedLanguage();
+  }
+
+  function updateSelectedLanguage() {
+    const locale = LOCALES.find((item) => item.code === state.selectedStudentLocale);
+    if (locale) $("selected-language").textContent = locale.native;
   }
 
   function showMode(mode) {
@@ -693,16 +863,30 @@
     const professor = mode === "professor";
     $("professor-app").classList.toggle("hidden", !professor);
     $("student-app").classList.toggle("hidden", professor);
-    $("switch-mode").textContent = professor ? "학생 태블릿 화면" : "교수 모바일 화면";
+    $("switch-mode").textContent = professor ? "학생 화면 보기" : "교수 화면 보기";
     const sessionId = new URLSearchParams(location.search).get("session");
     const professorUrl = sessionId ? classroomUrl(sessionId) : "/professor";
-    history.replaceState({}, "", professor ? professorUrl : `/join${location.search}`);
+    // 입장 토큰은 주소창에 남기지 않는다 (sessionStorage 에 보관해 새로고침에도 유지).
+    history.replaceState({}, "", professor ? professorUrl : "/join");
   }
 
-  // The demo-only professor/student mode toggle stays reachable everywhere
-  // except mid-class, where an accidental tap would blow away the live view.
+  // 교수/학생 화면 전환 버튼은 시연용이다. ?demo=1 로 연 탭에서만 보인다.
+  // 수업 중에는 실수로 눌러 화면이 바뀌지 않게 숨긴다.
+  const DEMO_KEY = "univoice.demo";
+  function isDemoMode() {
+    try {
+      const query = new URLSearchParams(location.search).get("demo");
+      if (query === "1") sessionStorage.setItem(DEMO_KEY, "1");
+      if (query === "0") sessionStorage.removeItem(DEMO_KEY);
+      return sessionStorage.getItem(DEMO_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+  const demoMode = isDemoMode();
+
   function setModeSwitchVisible(visible) {
-    $("switch-mode").classList.toggle("hidden", !visible);
+    $("switch-mode").classList.toggle("hidden", !(demoMode && visible));
   }
 
   function getJoinData(token) {
@@ -715,8 +899,37 @@
   }
 
   function getActiveJoinToken() {
-    const manual = $("join-token").value.trim();
-    return manual || state.autoJoinToken;
+    return parseJoinInput($("join-token").value) || state.autoJoinToken;
+  }
+
+  const JOIN_TOKEN_KEY = "univoice.joinToken";
+
+  // 직접 입력 칸에는 입장 링크 전체를 붙여 넣어도 되고 토큰만 넣어도 된다.
+  function parseJoinInput(raw) {
+    const value = (raw || "").trim();
+    if (!value) return "";
+    try {
+      const fromLink = new URL(value).searchParams.get("token");
+      if (fromLink) return fromLink;
+    } catch { /* 링크가 아니면 토큰으로 본다 */ }
+    return value;
+  }
+
+  // 토큰이 정해지면 수업 정보를 받아 입장 카드와 언어 목록을 그 수업에 맞춘다.
+  function adoptJoinToken(token) {
+    state.autoJoinToken = token;
+    state.sessionPublicInfo = null;
+    const payload = getJoinData(token);
+    state.joinSessionId = payload?.sessionId || "";
+    applyJoinTokenState(payload);
+    if (!payload?.sessionId) return;
+    // 입장 버튼을 막지 않도록 백그라운드로 받는다.
+    fetchSessionPublicInfo(payload.sessionId).then((info) => {
+      if (!info || state.autoJoinToken !== token) return;
+      refreshJoinedSessionLabel();
+      renderStudentLocales(info.targetLocales);
+      if (state.studentSessionId === payload.sessionId) $("slide-course-title").textContent = sessionTitle(info);
+    });
   }
 
   // 과목에 지정된 전공 (Course.major). 수업 중 이 전공의 RAG 만 검색된다는 걸 교수가 바로 보게 한다.
@@ -1254,26 +1467,19 @@
     }
   }
 
-  async function updateStudentJoinInfo() {
-    const token = getActiveJoinToken();
-    const sessionId = getJoinData(token)?.sessionId || "";
-    state.joinTokenInvalid = Boolean(token && !sessionId);
-    if (sessionId === state.joinSessionId && state.sessionPublicInfo) return;
-    state.joinSessionId = sessionId;
-    state.sessionPublicInfo = null;
-    refreshJoinedSessionLabel();
-    renderStudentLocales();
-    if (!sessionId) return;
+  async function fetchSessionPublicInfo(sessionId) {
     try {
-      const info = await api(`/sessions/${encodeURIComponent(sessionId)}/public`, { auth: false });
-      if (state.joinSessionId !== sessionId) return;
-      state.sessionPublicInfo = info;
-      refreshJoinedSessionLabel();
-      renderStudentLocales(info.targetLocales);
-      if (state.studentSessionId === sessionId) $("slide-course-title").textContent = sessionTitle(info);
+      state.sessionPublicInfo = await api(`/sessions/${encodeURIComponent(sessionId)}/public`, { auth: false });
     } catch {
-      // 입장 API에서도 세션 상태와 선택한 번역 언어를 확인한다.
+      // 입장 API 에서도 세션 상태와 선택한 번역 언어를 다시 확인한다.
+      state.sessionPublicInfo = null;
     }
+    return state.sessionPublicInfo;
+  }
+
+  function applyJoinTokenState(payload) {
+    state.joinTokenInvalid = !payload?.sessionId;
+    refreshJoinedSessionLabel();
   }
 
   async function joinStudentSession() {
@@ -1308,16 +1514,30 @@
       toast(t("msg.joined", "강의실에 입장했습니다."));
     } catch (error) {
       await disconnectRoom();
-      toast(error.message, "error");
+      console.warn("join failed", error);
+      toast(joinErrorMessage(error), "error");
     } finally {
       setBusy(button, false);
     }
   }
 
+  // 서버 오류 문구(영어·개발자용)를 그대로 보여주지 않고 학생 언어의 안내로 바꾼다.
+  function joinErrorMessage(error) {
+    const message = String(error?.message || "");
+    if (error?.status === 401 || error?.status === 403) {
+      return t("err.linkExpired", "입장 링크가 만료되었거나 올바르지 않습니다. QR을 다시 스캔해주세요.");
+    }
+    if (error?.status === 404) return t("err.sessionNotFound", "수업을 찾을 수 없습니다. 교수님께 새 QR을 요청해주세요.");
+    if (error?.status === 400 && /not active|ended/i.test(message)) return t("today.ended", "이 강의는 이미 종료되었습니다.");
+    if (error?.status === 400 && /locale/i.test(message)) return t("err.localeNotAvailable", "이 강의에서 지원하지 않는 언어입니다. 다른 언어를 선택해주세요.");
+    return t("err.joinFailed", "강의실에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해주세요.");
+  }
+
   function updateStudentLocaleLabel() {
     const locale = LOCALES.find((item) => item.code === state.selectedStudentLocale);
     if (!locale) return;
-    $("student-locale-label").textContent = `${locale.name} · ${locale.native}`;
+    $("student-locale-label").textContent = locale.native;
+    $("more-locale-label").textContent = locale.native;
   }
 
   // 학생은 자기 언어의 TTS 트랙 하나만 구독한다.
@@ -1486,7 +1706,7 @@
     speaker.className = "speaker";
     speaker.textContent = t("caption.speaker", "교수");
     const time = document.createElement("time");
-    time.textContent = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+    time.textContent = new Date().toLocaleTimeString(state.uiLocale, { hour: "2-digit", minute: "2-digit" });
     meta.append(speaker, time);
     item.appendChild(meta);
 
@@ -1648,14 +1868,26 @@
   // 교수는 한국어 확정 자막, 학생은 (한국어 + 본인 선택 언어)를 본다.
   const TRANSCRIPT_PAGE_LIMIT = 500;
 
+  // 자막 기록 다이얼로그는 교수·학생이 함께 쓴다. 학생이 열면 학생 언어로, 교수가 열면 한국어로.
+  function ht(key, fallbackKo) {
+    return state.historyRole === "student" ? t(key, fallbackKo) : fallbackKo;
+  }
+
+  function historyDateLocale() {
+    return state.historyRole === "student" ? state.uiLocale : "ko-KR";
+  }
+
   function showHistoryDialog() {
+    $("history-title").textContent = ht("history.title", "자막 기록");
+    $("history-caption").textContent = ht("history.caption", "수업을 선택하면 해당 수업의 전체 자막을 볼 수 있습니다.");
+    $("close-history").setAttribute("aria-label", ht("common.close", "닫기"));
     const dialog = $("history-dialog");
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
   }
 
   function setHistoryLoading() {
-    $("history-list").innerHTML = '<p class="history-empty">자막을 불러오는 중...</p>';
+    $("history-list").innerHTML = `<p class="history-empty">${escapeHtml(ht("history.loading", "자막을 불러오는 중..."))}</p>`;
   }
 
   /** afterSequence 커서로 전체 세그먼트를 읽는다 — 한 수업이 500개를 넘어도 잘리지 않게. */
@@ -1673,10 +1905,12 @@
   function formatSessionOption(row) {
     const started = row.startedAt ? new Date(row.startedAt) : null;
     const when = started
-      ? `${started.toLocaleDateString("ko-KR")} ${started.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}`
+      ? `${started.toLocaleDateString(historyDateLocale())} ${started.toLocaleTimeString(historyDateLocale(), { hour: "2-digit", minute: "2-digit" })}`
       : "";
-    const suffix = row.status === "active" ? " · 진행 중" : "";
-    return `${sessionTitle(row)} · ${when} · ${sessionCode(row.id || row.sessionId)}${suffix}`;
+    const suffix = row.status === "active" ? ` · ${ht("history.active", "진행 중")}` : "";
+    const hasCourse = Boolean(row.courseName || row.course?.name || row.courseId);
+    const title = hasCourse ? sessionTitle(row) : ht("history.session", "수업");
+    return `${title} · ${when} · ${sessionCode(row.id || row.sessionId)}${suffix}`;
   }
 
   function populateHistorySelect(options, selectedId) {
@@ -1728,7 +1962,7 @@
       // 게스트(QR) 또는 목록 조회 실패: 현재 접속 중인 수업만.
       options.unshift({
         sessionId: state.studentSessionId,
-        label: "현재 수업",
+        label: ht("history.current", "현재 수업"),
         locale: state.selectedStudentLocale,
       });
     }
@@ -1780,7 +2014,8 @@
         return;
       }
       renderHistoryItems([]);
-      toast(`자막 기록을 불러오지 못했습니다: ${error.message}`, "error");
+      console.warn("caption history failed", error);
+      toast(ht("history.loadFailed", "자막 기록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요."), "error");
     }
   }
 
@@ -1848,7 +2083,7 @@
       const text = document.createElement("p");
       text.textContent = row.text;
       const meta = document.createElement("small");
-      meta.textContent = new Date(row.at).toLocaleString("ko-KR", {
+      meta.textContent = new Date(row.at).toLocaleString(state.uiLocale, {
         month: "short",
         day: "numeric",
         hour: "2-digit",
@@ -1868,7 +2103,7 @@
     const list = $("history-list");
     list.innerHTML = "";
     if (!items.length) {
-      list.innerHTML = '<p class="history-empty">아직 저장된 자막이 없습니다.</p>';
+      list.innerHTML = `<p class="history-empty">${escapeHtml(ht("history.empty", "아직 저장된 자막이 없습니다."))}</p>`;
       return;
     }
     items.forEach((row) => {
@@ -1885,7 +2120,7 @@
         item.appendChild(source);
       }
       const time = document.createElement("time");
-      time.textContent = new Date(row.at).toLocaleTimeString("ko-KR", {
+      time.textContent = new Date(row.at).toLocaleTimeString(historyDateLocale(), {
         hour: "2-digit",
         minute: "2-digit",
       });
@@ -1965,7 +2200,10 @@
     }
   }
 
+  const STUDENT_LOCALE_KEY = "univoice.studentLocale";
+
   function savePreferredLocale(locale) {
+    try { localStorage.setItem(STUDENT_LOCALE_KEY, locale); } catch { /* 저장 못 해도 이번 화면에선 유지 */ }
     if (!state.studentToken || !state.studentProfile) return;
     if (state.studentProfile.preferredLocale === locale) return;
     state.studentProfile.preferredLocale = locale;
@@ -2033,8 +2271,13 @@
   // 보조 폴링으로 갱신한다. 파일은 joinToken 이 URL 에 남지 않도록 POST 로
   // 받아 메모리에서 연다 (transcripts/query 와 같은 규칙).
   const MATERIAL_POLL_MS = 15000;
-  const PREVIEW_LABELS = { pending: "변환 중", failed: "미리보기 불가" };
-  const VIEWER_EMPTY = ["아직 등록된 강의 자료가 없습니다", "교수님이 PDF/PPT를 업로드하면 이곳에 바로 표시됩니다."];
+  const previewLabel = (status) => (status === "pending"
+    ? t("slide.converting", "변환 중")
+    : t("slide.noPreview", "미리보기 불가"));
+  const viewerEmpty = () => [
+    t("slide.empty", "아직 등록된 강의 자료가 없습니다"),
+    t("slide.emptyHint", "교수님이 PDF/PPT를 업로드하면 이곳에 바로 표시됩니다."),
+  ];
   const MATERIAL_DOC_CACHE = 3;
   const viewer = { pdfjs: null, docs: new Map(), doc: null, page: 1, renderTask: null, loadSeq: 0, renderSeq: 0, refreshFailed: false, listSignature: "" };
   // 슬라이드 번역: 기본은 원문, 버튼으로 켜면 원문 글자 자리에 학생 언어를 덮어 그린다.
@@ -2095,7 +2338,8 @@
       list = await api(`/sessions/${state.studentSessionId}/materials/query`, studentRequestOptions());
       viewer.refreshFailed = false;
     } catch (error) {
-      if (!viewer.refreshFailed) toast(`강의 자료 목록을 불러오지 못했습니다: ${error.message}`, "error");
+      console.warn("material list failed", error);
+      if (!viewer.refreshFailed) toast(t("slide.listFailed", "강의 자료 목록을 불러오지 못했습니다."), "error");
       viewer.refreshFailed = true;
       return;
     }
@@ -2132,13 +2376,13 @@
       button.className = active ? "material-tab active" : "material-tab";
       const name = document.createElement("span");
       name.className = "material-tab-name";
-      name.textContent = (material.week ? `${material.week}주차 · ` : "") + material.originalFilename;
+      name.textContent = (material.week ? `${t("slide.week", "{n}주차").replace("{n}", material.week)} · ` : "") + material.originalFilename;
       name.title = material.originalFilename;
       button.appendChild(name);
       if (material.previewStatus !== "ready") {
         const status = document.createElement("small");
         status.className = `material-tab-status ${material.previewStatus}`;
-        status.textContent = PREVIEW_LABELS[material.previewStatus] || material.previewStatus;
+        status.textContent = previewLabel(material.previewStatus);
         button.appendChild(status);
       }
       button.addEventListener("click", () => {
@@ -2165,12 +2409,12 @@
     const seq = ++viewer.loadSeq;
     cancelRender();
     viewer.doc = null;
-    if (!material) return showViewerEmpty(...VIEWER_EMPTY);
+    if (!material) return showViewerEmpty(...viewerEmpty());
     if (material.previewStatus === "pending") {
-      return showViewerEmpty("자료를 변환하고 있습니다", `${material.originalFilename} — PPT를 PDF로 바꾸는 중입니다. 완료되면 자동으로 표시됩니다.`);
+      return showViewerEmpty(t("slide.convertingTitle", "자료를 준비하고 있습니다"), `${material.originalFilename} — ${t("slide.convertingHint", "준비가 끝나면 자동으로 표시됩니다.")}`);
     }
     if (material.previewStatus === "failed") {
-      return showViewerEmpty("미리보기를 만들 수 없는 파일입니다", `${material.originalFilename} — 교수님께 PDF로 다시 올려달라고 요청해주세요.`);
+      return showViewerEmpty(t("slide.noPreviewTitle", "이 자료는 화면에 표시할 수 없습니다"), `${material.originalFilename} — ${t("slide.noPreviewHint", "교수님께 PDF로 다시 올려달라고 요청해주세요.")}`);
     }
     $("slide-empty").classList.add("hidden");
     $("slide-loading").classList.remove("hidden");
@@ -2188,7 +2432,8 @@
     } catch (error) {
       if (seq !== viewer.loadSeq) return;
       viewer.docs.delete(id);
-      showViewerEmpty("자료를 불러오지 못했습니다", error.message);
+      console.warn("material load failed", error);
+      showViewerEmpty(t("slide.loadFailed", "자료를 불러오지 못했습니다"), t("slide.loadFailedHint", "잠시 후 다시 시도하거나 다른 자료를 선택해주세요."));
     }
   }
 
@@ -2574,7 +2819,7 @@
     state.activeMaterialId = "";
     viewer.listSignature = "";
     renderMaterialTabs();
-    showViewerEmpty(...VIEWER_EMPTY);
+    showViewerEmpty(...viewerEmpty());
   }
 
   // 교수 업로드 / PPT 변환 완료 / 삭제 알림 (LiveKit data, topic: materials).
@@ -2582,12 +2827,12 @@
   function handleMaterialEvent(data) {
     const material = data.material || {};
     if (data.type === "material.uploaded") {
-      toast(`새 강의 자료: ${material.originalFilename}`);
+      toast(`${t("slide.newMaterial", "새 강의 자료")}: ${material.originalFilename}`);
       refreshStudentMaterials({ preferId: material.previewStatus === "ready" ? material.id : undefined }).catch(() => undefined);
     } else if (data.type === "material.updated") {
       // 방금 변환이 끝난 자료 = 교수가 방금 올린 자료. PDF 업로드가 즉시 화면에
       // 뜨는 것과 같은 동작이 되도록 준비되는 즉시 그 자료로 넘어간다.
-      if (material.previewStatus === "ready") toast(`자료 준비 완료: ${material.originalFilename}`);
+      if (material.previewStatus === "ready") toast(`${t("slide.materialReady", "자료 준비 완료")}: ${material.originalFilename}`);
       const prefer = material.previewStatus === "ready" ? material.id : undefined;
       refreshStudentMaterials({ preferId: prefer }).catch(() => undefined);
     } else if (data.type === "material.removed") {
@@ -2597,8 +2842,13 @@
 
   function initialize() {
     renderProfessorLocales();
-    renderStudentLocales();
+    // 게스트도 지난번 고른 언어를 기억한다. 처음이면 브라우저 언어를 기본으로 고른다.
     state.uiLocale = detectInitialLocale();
+    let storedLocale = "";
+    try { storedLocale = localStorage.getItem(STUDENT_LOCALE_KEY) || ""; } catch { /* 기본값 사용 */ }
+    state.selectedStudentLocale = LOCALES.some((locale) => locale.code === storedLocale) ? storedLocale : state.uiLocale;
+    state.uiLocale = state.selectedStudentLocale;
+    renderStudentLocales();
     studentScroller = createCaptionScroller("captions", "captions-jump-latest", syncAutoscrollButton);
     profScroller = createCaptionScroller("professor-transcript", "prof-jump-latest");
 
@@ -2616,18 +2866,19 @@
       else studentScroller.toLatest();
     });
     const query = new URLSearchParams(location.search);
-    const token = query.get("token") || "";
-    if (token) {
-      state.autoJoinToken = token;
-      // 플레이스홀더("QR 링크로 접속하면 자동으로 입력됩니다")대로 박스에도 채워 둔다.
-      $("join-token").value = token;
-      void updateStudentJoinInfo();
-    }
-    $("join-token").addEventListener("input", updateStudentJoinInfo);
+    const queryToken = query.get("token") || "";
+    // QR 링크로 들어온 토큰은 주소창에서 지우고 이 탭에만 보관한다 (새로고침해도 유지).
+    let token = queryToken;
+    try {
+      if (queryToken) sessionStorage.setItem(JOIN_TOKEN_KEY, queryToken);
+      else if (location.pathname === "/join") token = sessionStorage.getItem(JOIN_TOKEN_KEY) || "";
+    } catch { /* storage 차단 시 이번 화면에서만 쓴다 */ }
+    if (token) adoptJoinToken(token);
     applyStudentI18n();
 
     const studentRoute = location.pathname === "/join" || location.pathname === "/student" || Boolean(token);
     showMode(studentRoute ? "student" : "professor");
+    setModeSwitchVisible(true);
 
     $("switch-mode").addEventListener("click", () => showMode(state.mode === "professor" ? "student" : "professor"));
     $("login-form").addEventListener("submit", login);
@@ -2730,8 +2981,28 @@
     });
     $("close-qr").addEventListener("click", () => $("qr-dialog").close());
     $("focus-token").addEventListener("click", () => {
+      $("token-manual").open = true;
       $("join-token").focus();
       $("join-token").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    // 붙여 넣은 링크/토큰을 바로 확인해 입장 카드에 수업명을 띄운다.
+    $("join-token").addEventListener("input", () => {
+      let token = parseJoinInput($("join-token").value);
+      if (!token) {
+        // 칸을 비우면 QR 로 받아 둔 토큰(있으면)으로 되돌린다.
+        try { token = sessionStorage.getItem(JOIN_TOKEN_KEY) || ""; } catch { token = ""; }
+        if (!token) {
+          state.autoJoinToken = "";
+          state.sessionPublicInfo = null;
+          refreshJoinedSessionLabel();
+          return;
+        }
+      }
+      if (token === state.autoJoinToken) return;
+      adoptJoinToken(token);
+      if (!state.joinTokenInvalid) {
+        try { sessionStorage.setItem(JOIN_TOKEN_KEY, token); } catch { /* 이번 화면에서만 쓴다 */ }
+      }
     });
     $("copy-link").addEventListener("click", async () => {
       if (!state.joinUrl) return;
